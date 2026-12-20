@@ -1,6 +1,6 @@
 {
   "name": "auditguard",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "AuditGuard (DepGuard AI) — Intelligent dependency audit, ecosystem intelligence, and automated package migration agent for JavaScript and TypeScript repositories.",
   "type": "module",
   "license": "MIT",
