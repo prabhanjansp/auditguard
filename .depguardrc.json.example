@@ -1,0 +1,33 @@
+{
+  "packageManager": "auto",
+  "ai": {
+    "enabled": true,
+    "provider": "groq",
+    "model": "llama-3.3-70b-versatile",
+    "apiKeyEnvVar": "GROQ_API_KEY",
+    "allowSourceUpload": false
+  },
+  "scan": {
+    "includeDevDependencies": true,
+    "includeTransitive": true,
+    "concurrency": 5,
+    "cacheTtlMinutes": 360,
+    "requestTimeoutMs": 10000
+  },
+  "security": {
+    "includeInformational": true,
+    "ignoreLifecycleScripts": true
+  },
+  "migration": {
+    "requireApproval": true,
+    "dryRunByDefault": true,
+    "createBackup": true,
+    "runTests": true,
+    "allowSensitiveAutoApply": false
+  },
+  "report": {
+    "format": "html",
+    "outputDir": "depguard-reports",
+    "openAfterScan": false
+  }
+}

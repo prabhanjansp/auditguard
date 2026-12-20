@@ -1,0 +1,12 @@
+node_modules/
+dist/
+depguard-reports/
+.depguard/
+.depguard-backups/
+*.md
+!README.md
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
