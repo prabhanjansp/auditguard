@@ -8,6 +8,11 @@ export class PathTraversalError extends Error {
   }
 }
 
+const realpathCompat = (p: string): string =>
+  typeof fs.realpathSync.native === 'function'
+    ? fs.realpathSync.native(p)
+    : fs.realpathSync(p);
+
 /**
  * Ensures a candidate path stays strictly inside `rootDir` after path normalization
  * and symlink resolution for existing path prefixes.
@@ -15,11 +20,13 @@ export class PathTraversalError extends Error {
 export function assertPathInsideRoot(rootDir: string, candidatePath: string): string {
   const lexicalRoot = path.resolve(rootDir);
   const resolvedRoot = fs.existsSync(lexicalRoot)
-    ? fs.realpathSync(lexicalRoot)
+    ? realpathCompat(lexicalRoot)
     : lexicalRoot;
 
   const isUnderRoot = (root: string, target: string): boolean => {
-    const rel = path.relative(root, target);
+    const r = process.platform === 'win32' ? root.toLowerCase() : root;
+    const t = process.platform === 'win32' ? target.toLowerCase() : target;
+    const rel = path.relative(r, t);
     return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
   };
 
@@ -43,7 +50,7 @@ export function assertPathInsideRoot(rootDir: string, candidatePath: string): st
     probe = parent;
   }
 
-  const realExisting = fs.existsSync(probe) ? fs.realpathSync(probe) : probe;
+  const realExisting = fs.existsSync(probe) ? realpathCompat(probe) : probe;
   const realCandidate = path.resolve(realExisting, ...missingSegments);
   if (!isUnderRoot(resolvedRoot, realCandidate)) {
     throw new PathTraversalError(

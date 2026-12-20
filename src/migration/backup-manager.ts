@@ -68,7 +68,7 @@ export async function createMigrationBackup(params: {
   } = params;
 
   const realRoot = fs.existsSync(projectRoot)
-    ? fs.realpathSync(path.resolve(projectRoot))
+    ? (fs.realpathSync.native ?? fs.realpathSync)(path.resolve(projectRoot))
     : path.resolve(projectRoot);
   const backupDir = assertPathInsideRoot(
     realRoot,
@@ -85,7 +85,7 @@ export async function createMigrationBackup(params: {
 
   for (const absOrRel of candidates) {
     const absPath = assertPathInsideRoot(realRoot, absOrRel);
-    const relPath = path.relative(realRoot, absPath);
+    const relPath = path.relative(realRoot, absPath).replace(/\\/g, '/');
     const existed = fs.existsSync(absPath);
     const backupRel = path.join('files', relPath);
 

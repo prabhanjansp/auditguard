@@ -144,9 +144,13 @@ describe('Milestone 1: Config, Security, Logging & Package Manager Detection', (
 
     const outside = makeTempProject();
     fs.writeFileSync(path.join(outside, 'secret.txt'), 'secret');
-    const linkPath = path.join(dir, 'evil-link.txt');
-    fs.symlinkSync(path.join(outside, 'secret.txt'), linkPath);
-    assert.throws(() => assertPathInsideRoot(dir, linkPath), PathTraversalError);
+    const linkDir = path.join(dir, 'evil-link-dir');
+    // 'junction' works without administrator privileges on Windows and creates a dir symlink on POSIX
+    fs.symlinkSync(outside, linkDir, 'junction');
+    assert.throws(
+      () => assertPathInsideRoot(dir, path.join(linkDir, 'secret.txt')),
+      PathTraversalError,
+    );
 
     assert.equal(validatePackageName('@scope/pkg-name'), '@scope/pkg-name');
     assert.equal(validatePackageSpec('lodash@^4.17.21'), 'lodash@^4.17.21');

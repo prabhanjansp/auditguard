@@ -37,7 +37,9 @@ export async function rollbackMigration(params: {
   syncCommandHint: string;
 }> {
   const resolved = path.resolve(params.projectRoot);
-  const projectRoot = fs.existsSync(resolved) ? fs.realpathSync(resolved) : resolved;
+  const projectRoot = fs.existsSync(resolved)
+    ? (fs.realpathSync.native ?? fs.realpathSync)(resolved)
+    : resolved;
   const backups = listAvailableBackups(projectRoot);
   if (backups.length === 0) {
     throw new Error('No DepGuard migration backups found to roll back.');

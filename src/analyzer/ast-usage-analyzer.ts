@@ -45,8 +45,12 @@ function getScriptKind(filePath: string): ts.ScriptKind {
   return ts.ScriptKind.JS;
 }
 
+function toPosix(p: string): string {
+  return p.replace(/\\/g, '/');
+}
+
 function isDevOrTestFile(relPath: string): boolean {
-  const lower = relPath.toLowerCase();
+  const lower = toPosix(relPath).toLowerCase();
   return (
     /(?:^|\/)(?:test|tests|__tests__|spec|specs|e2e|scripts)\//.test(lower) ||
     /\.(?:test|spec|e2e|stories)\.[cm]?[jt]sx?$/.test(lower) ||
@@ -132,7 +136,7 @@ export async function analyzeProjectSourceUsage(
   };
 
   for (const filePath of sourceFiles.sort()) {
-    const relPath = path.relative(discovery.projectRoot, filePath);
+    const relPath = toPosix(path.relative(discovery.projectRoot, filePath));
     let content = '';
     try {
       content = safeReadText(discovery.projectRoot, filePath);
@@ -394,7 +398,7 @@ export async function analyzeProjectSourceUsage(
   // 5. Scan package.json scripts across all workspaces
   for (const ws of discovery.workspaces) {
     const pkgJsonPath = path.join(ws.path, 'package.json');
-    const relPkgPath = path.relative(discovery.projectRoot, pkgJsonPath) || 'package.json';
+    const relPkgPath = toPosix(path.relative(discovery.projectRoot, pkgJsonPath)) || 'package.json';
     for (const [scriptName, scriptCmd] of Object.entries(ws.manifest.scripts ?? {})) {
       for (const pkg of trackedPackages) {
         const binBase = pkg.startsWith('@') ? pkg.split('/')[1]! : pkg;
@@ -452,7 +456,7 @@ export async function analyzeProjectSourceUsage(
     ignore: ignoreGlobs,
   });
   for (const stylePath of styleFiles) {
-    const relPath = path.relative(discovery.projectRoot, stylePath);
+    const relPath = toPosix(path.relative(discovery.projectRoot, stylePath));
     const text = safeReadText(discovery.projectRoot, stylePath);
     const lines = text.split(/\r?\n/);
     lines.forEach((lineText, idx) => {
@@ -488,7 +492,7 @@ export async function analyzeProjectSourceUsage(
   ];
   for (const cfgPath of jsonCfgFiles) {
     if (!fs.existsSync(cfgPath)) continue;
-    const relPath = path.relative(discovery.projectRoot, cfgPath);
+    const relPath = toPosix(path.relative(discovery.projectRoot, cfgPath));
     const raw = safeReadText(discovery.projectRoot, cfgPath);
     for (const pkg of trackedPackages) {
       if (raw.includes(`"${pkg}"`) || raw.includes(`'${pkg}'`)) {

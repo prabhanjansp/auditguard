@@ -187,7 +187,7 @@ export function generateCodemodPlan(params: {
     if (!fs.existsSync(filePath)) continue;
     if (!/\.[cm]?[jt]sx?$/.test(filePath)) continue;
 
-    const relPath = path.relative(projectRoot, filePath);
+    const relPath = path.relative(projectRoot, filePath).replace(/\\/g, '/');
     const beforeCode = safeReadText(projectRoot, filePath);
 
     let result: { updatedText: string; changed: boolean } = {

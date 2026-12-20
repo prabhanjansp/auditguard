@@ -53,7 +53,7 @@ export async function executeMigrationPlan(
   const { report, categories } = options;
   const resolvedRoot = path.resolve(report.projectRoot);
   const projectRoot = fs.existsSync(resolvedRoot)
-    ? fs.realpathSync(resolvedRoot)
+    ? (fs.realpathSync.native ?? fs.realpathSync)(resolvedRoot)
     : resolvedRoot;
   const { config } = loadConfig(projectRoot);
   const dryRun = options.dryRun ?? false;
@@ -345,10 +345,10 @@ export async function executeMigrationPlan(
 
   const modifiedManifests = report.configFiles.packageJsonPaths
     .filter((p) => fs.existsSync(p))
-    .map((p) => path.relative(projectRoot, p));
+    .map((p) => path.relative(projectRoot, p).replace(/\\/g, '/'));
 
   const modifiedLockfiles = pmDetection.lockfilePath
-    ? [path.relative(projectRoot, pmDetection.lockfilePath)]
+    ? [path.relative(projectRoot, pmDetection.lockfilePath).replace(/\\/g, '/')]
     : [];
 
   const completedAt = new Date().toISOString();

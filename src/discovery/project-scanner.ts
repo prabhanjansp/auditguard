@@ -98,10 +98,10 @@ async function discoverWorkspaces(
     try {
       const manifest = safeReadJson<RawPackageJson>(projectRoot, pkgFile);
       workspaces.push({
-        name: manifest.name ?? path.relative(projectRoot, wsDir),
+        name: manifest.name ?? path.relative(projectRoot, wsDir).replace(/\\/g, '/'),
         version: manifest.version ?? '0.0.0',
         path: wsDir,
-        relativePath: path.relative(projectRoot, wsDir) || '.',
+        relativePath: path.relative(projectRoot, wsDir).replace(/\\/g, '/') || '.',
         isRoot: false,
         private: Boolean(manifest.private),
         manifest,

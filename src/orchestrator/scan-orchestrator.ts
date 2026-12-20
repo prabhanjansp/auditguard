@@ -56,7 +56,9 @@ export async function runAuditScan(
   options: RunScanOptions = {},
 ): Promise<AuditReport> {
   const rawRoot = path.resolve(options.projectRoot ?? process.cwd());
-  const projectRoot = fs.existsSync(rawRoot) ? fs.realpathSync(rawRoot) : rawRoot;
+  const projectRoot = fs.existsSync(rawRoot)
+    ? (fs.realpathSync.native ?? fs.realpathSync)(rawRoot)
+    : rawRoot;
   loadProjectDotEnv(projectRoot);
   if (options.abortSignal?.aborted) {
     throw new Error('Scan cancelled.');

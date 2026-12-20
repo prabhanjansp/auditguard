@@ -1,59 +1,324 @@
-# AuditGuard (DepGuard AI)
+# AuditGuard (`DepGuard AI`)
 
-**Intelligent Dependency Audit & Automated Package Migration Agent for JavaScript and TypeScript**
+[![npm version](https://img.shields.io/npm/v/auditguard?color=0ea5e9&label=npm)](https://www.npmjs.com/package/auditguard)
+[![npm downloads](https://img.shields.io/npm/dm/auditguard?color=10b981)](https://www.npmjs.com/package/auditguard)
+[![Node.js >= 22](https://img.shields.io/badge/node-%3E%3D22.0.0-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-**AuditGuard** is a security-first, architecture-driven dependency auditing, ecosystem intelligence, and automated package migration assistant for real-world JavaScript and TypeScript repositories. Rather than acting as a shallow `npm audit` wrapper, AuditGuard detects your exact package manager, reconciles manifests, lockfiles, and `node_modules`, constructs a full transitive dependency graph, queries authoritative vulnerability and ecosystem feeds, inspects AST-level source code usage via the TypeScript Compiler API, scores 10 health dimensions without hiding missing telemetry, presents interactive multi-select upgrade recommendations, applies developer-approved package and AST code migrations, verifies lockfile integrity, and runs project validation suites with instant rollback support.
+**Intelligent Dependency Audit, Package Ecosystem Health & Automated AST Migration CLI for JavaScript and TypeScript.**
 
-**Core Engineering Principle:**
-> Never confuse an available upgrade with a safe upgrade. An upgrade is considered successful only after deterministic dependency resolution, compatibility verification, AST migration review, lockfile consistency checks, and the project's configured tests and builds pass.
-
----
-
-## Table of Contents
-
-1. [Problem Statement](#1-problem-statement)
-2. [Features](#2-features)
-3. [System Architecture & Diagrams](#3-system-architecture--diagrams)
-4. [Static HTML Report vs. Local Interactive Dashboard](#4-static-html-report-vs-local-interactive-dashboard)
-5. [Installation & How to Run (`npm link` vs Alias vs Direct)](#5-installation--how-to-run-npm-link-vs-alias-vs-direct)
-6. [Supported Package Managers & Runners](#6-supported-package-managers--runners)
-7. [AI Providers & API Key Model (Groq, OpenAI, Anthropic, Gemini, Local)](#7-ai-providers--api-key-model-groq-openai-anthropic-gemini-local)
-8. [CLI Commands Reference](#8-cli-commands-reference)
-9. [Configuration (`.depguardrc.json`)](#9-configuration-depguardrcjson)
-10. [Package Health Scoring & Security Classification](#10-package-health-scoring--security-classification)
-11. [Migration & Validation Workflow](#11-migration-workflow)
-12. [Security Model](#12-security-model)
-13. [Development Setup & Testing](#13-development-setup--testing)
-14. [Known Limitations & Roadmap](#14-known-limitations--roadmap)
-15. [Documentation & Runbook Index](#15-documentation--runbook-index)
+> **Core Engineering Principle:** Never confuse an *available* upgrade with a *safe* upgrade. AuditGuard validates dependency graphs, AST source usage, peer/framework constraints, frozen lockfiles, and project tests before any migration is declared successful—with instant one-command rollback if anything breaks.
 
 ---
 
-## 1. Problem Statement
+## Try It in 30 Seconds (No Global Install Needed)
 
-Traditional dependency scanners report vulnerability lists without knowing:
-- Whether a vulnerable or deprecated package is actually imported or reachable in source code.
-- Whether upgrading breaks React, Next.js, Vite, TypeScript, Node.js `engines`, or peer dependencies.
-- Whether a package is archived or unmaintained and what verified alternatives exist.
-- How to migrate consumer code safely without generating conflicting lockfiles or breaking builds.
+Run AuditGuard directly on any JavaScript or TypeScript project using Node.js **22+** (supports both `auditguard` and `depguard` commands):
 
----
+```bash
+# Run an audit and launch the interactive local dashboard (recommended)
+npx auditguard@latest scan --open
+```
 
-## 2. Features
+Want a standalone HTML report without launching the local server?
 
-- **Package Manager Detection & Preservation**: Detects `npm`, `pnpm`, `Yarn Classic`, `Yarn Berry`, and `Bun` plus `npx`, `pnpm dlx`, `yarn dlx`, and `bunx`; refuses to guess on conflicting signals and never creates a second lockfile.
-- **Monorepo & Transitive Graph Discovery**: Discovers workspaces (`package.json#workspaces`, `pnpm-workspace.yaml`), reconciles manifests vs lockfiles vs `node_modules`, and maps shortest dependency chains, shared dependencies, duplicate versions, circular chains, and peer conflicts.
-- **Multi-Feed Package & Security Intelligence**: Queries npm Registry (including SLSA `dist.attestations` provenance and install scripts), OSV.dev (`querybatch`), GitHub API & GitHub Advisories (`GHSA`), deps.dev (OpenSSF Scorecard), and local PM audit with SQLite caching (`node:sqlite`), exponential backoff, and `--offline` support.
-- **Deterministic CVSS & Honest 10-Dimension Health Scoring**: Maps severity strictly via CVSS v3/v4 and advisory feeds (never AI intuition), labels zero-CVE packages *"No known vulnerabilities found (not a guarantee of safety)"*, keeps missing data as `Unknown`, and separates security alerts from maintenance scores.
-- **TypeScript Compiler API AST Usage & Codemods**: Scans `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs` for ESM imports, type-only imports, CommonJS `require`, dynamic/lazy `import()`, JSX components, API calls, CSS `@import`/`@use`, `package.json` `scripts`, and inline config blocks (`eslintConfig`, `babel`, `jest`, `prettier`, `postcss`, `stylelint`).
-- **Standalone HTML Reports & Local React Dashboard**: Produces XSS-safe reports (`depguard-reports/dependency-audit-YYYY-MM-DD.html` and `migration-report-<id>.html`) and serves a Fastify + React + Tailwind dashboard featuring multi-select checkbox cards (`Only Critical`, `Only High`, `Medium + Low`, `All`).
-- **Automated Migration, Validation & Rollback**: Creates `.depguard-backups/` checkpoints, runs allowlisted PM commands (`shell: false`, `--ignore-scripts`), applies AST codemods with sensitive-file approval gates, uninstalls replaced packages, runs frozen-lockfile verification, executes project validation scripts (`typecheck`, `lint`, `test`, `build`) plus post-migration security audit, and supports `depguard rollback`.
+```bash
+npx auditguard@latest scan
+```
 
 ---
 
-## 3. System Architecture & Diagrams
+## Quick Navigation
 
-### End-to-End Architecture
+- [Installation Guide](#installation-guide)
+- [Interactive Setup: Choose Your Workflow](#interactive-setup-choose-your-workflow)
+- [Static HTML Report vs. Live Dashboard](#static-html-report-vs-live-dashboard)
+- [CLI Command Explorer](#cli-command-explorer)
+- [AI Providers & Optional API Keys](#ai-providers--optional-api-keys)
+- [Architecture & Flow Diagrams](#architecture--flow-diagrams)
+- [Configuration (`.depguardrc.json`)](#configuration-depguardrcjson)
+- [Security, Health Scoring & Migration Safety](#security-health-scoring--migration-safety)
+- [Troubleshooting & FAQ](#troubleshooting--faq)
+- [Development & Testing](#development--testing)
+
+---
+
+## Installation Guide
+
+### Prerequisites
+
+- **Node.js `>= 22.0.0`** (uses built-in `node:sqlite` and `node:test`)
+- Verify your Node version first:
+
+```bash
+node -v
+```
+
+### Choose How to Install
+
+| Method | Best For | Install Command | Run Command |
+|---|---|---|---|
+| **Ephemeral (`npx` / `dlx` / `bunx`)** | Quick one-off audits without modifying global state | *(no install required)* | `npx auditguard@latest scan --open` |
+| **Global CLI** | Frequent audits across multiple repositories | `npm install -g auditguard` | `auditguard scan --open` |
+| **Project DevDependency** | Team standardization, scripts, and CI pipelines | `npm install -D auditguard` | `npx auditguard scan` |
+| **Local Source Build** | Contributing or customizing AuditGuard locally | `npm install && npm run build && npm link` | `auditguard scan --open` |
+
+<details>
+<summary><strong>Expand Package Manager Specific Install Commands (npm, pnpm, Yarn, Bun, Source)</strong></summary>
+
+#### 1. Zero-Install Runners (Always Latest Version)
+
+```bash
+# npm
+npx auditguard@latest scan --open
+
+# pnpm
+pnpm dlx auditguard@latest scan --open
+
+# Yarn
+yarn dlx auditguard@latest scan --open
+
+# Bun
+bunx auditguard@latest scan --open
+```
+
+#### 2. Global Installation
+
+```bash
+# npm
+npm install -g auditguard
+
+# pnpm
+pnpm add -g auditguard
+
+# Yarn Classic
+yarn global add auditguard
+
+# Bun
+bun add -g auditguard
+```
+
+Verify installation:
+
+```bash
+auditguard --version
+auditguard doctor
+```
+
+#### 3. Project DevDependency (Recommended for Teams)
+
+```bash
+# npm
+npm install -D auditguard
+
+# pnpm
+pnpm add -D auditguard
+
+# Yarn
+yarn add -D auditguard
+
+# Bun
+bun add -D auditguard
+```
+
+Add convenience scripts to your project's `package.json`:
+
+```json
+{
+  "scripts": {
+    "audit:deps": "auditguard scan",
+    "audit:ui": "auditguard scan --open"
+  }
+}
+```
+
+#### 4. Install From Local Source Checkout
+
+```bash
+git clone <your-repo-url>
+cd auditguard
+npm install
+npm run build
+npm link
+```
+
+Verify the linked binary works from any project directory:
+
+```bash
+auditguard --help
+```
+
+*(Or add a shell alias instead of `npm link`: `alias auditguard="node /path/to/auditguard/dist/cli/index.js"`)*
+
+</details>
+
+---
+
+## Interactive Setup: Choose Your Workflow
+
+Click any scenario below to expand exact copy-paste commands:
+
+<details open>
+<summary><strong>Scenario A — Quick Security + Deprecation HTML Audit (Zero Config)</strong></summary>
+
+1. Navigate to your JS/TS repository root:
+   ```bash
+   cd your-project
+   ```
+2. Run a full scan:
+   ```bash
+   npx auditguard@latest scan
+   ```
+3. Open the generated standalone HTML report:
+   ```text
+   depguard-reports/dependency-audit-YYYY-MM-DD.html
+   ```
+
+</details>
+
+<details>
+<summary><strong>Scenario B — Interactive Upgrade Review & Automated Migration (Local Dashboard)</strong></summary>
+
+1. Initialize configuration (optional, creates `.depguardrc.json`):
+   ```bash
+   npx auditguard@latest init
+   ```
+2. Run scan and open the local React + Tailwind dashboard (`http://127.0.0.1:4848`):
+   ```bash
+   npx auditguard@latest scan --open
+   ```
+3. In the dashboard under **Review and select dependency upgrades**:
+   - Use multi-select checkbox cards: **Only Critical**, **Only High**, **Medium + Low**, or **All** (selections compute a deduplicated union).
+   - Click **Review changes** to inspect dry-run target versions, AST code diffs, and sensitive-file warnings.
+   - Click **Start migration** to execute pre-migration backups, `--ignore-scripts` PM updates, AST codemods, frozen-lockfile checks, project validation scripts, and final HTML migration reporting.
+
+</details>
+
+<details>
+<summary><strong>Scenario C — Enable AI Release-Note & Codemod Explanations (Groq / OpenAI / Anthropic / Gemini)</strong></summary>
+
+AuditGuard works **100% offline/locally with zero API keys** (`local-fallback`). Adding an API key enhances package functional summaries and release-note breaking-change analysis for direct/flagged packages only:
+
+```bash
+# 1. Copy example env or export your key (Groq shown)
+export GROQ_API_KEY="gsk_your_api_key_here"
+
+# 2. Configure AuditGuard in your project
+npx auditguard@latest init --ai-provider groq
+
+# 3. Verify connectivity & environment setup
+npx auditguard@latest doctor
+
+# 4. Run scan with live dashboard
+npx auditguard@latest scan --open
+```
+
+</details>
+
+<details>
+<summary><strong>Scenario D — Strict CI / Offline / JSON Automation</strong></summary>
+
+```bash
+# Deterministic offline scan using SQLite cache, no external LLM calls
+npx auditguard@latest scan --no-ai --offline --format json --out audit-result.json
+
+# Dry-run Critical upgrades via CLI without prompts
+npx auditguard@latest upgrade --severity critical --dry-run
+```
+
+</details>
+
+---
+
+## Why AuditGuard Instead of `npm audit`?
+
+| Capability | Standard `npm audit` | AuditGuard |
+|---|---|---|
+| Package managers | Single PM only | Auto-detects `npm`, `pnpm`, `Yarn Classic`, `Yarn Berry`, `Bun` (+ monorepos) without guessing |
+| Lockfile protection | Can overwrite/desync | Preserves exact PM & lockfile format; verifies frozen lockfile post-migration |
+| Vulnerability feeds | npm audit only | Queries OSV (`querybatch`), GitHub Advisories (`GHSA`), npm registry, deps.dev & local PM audit |
+| Source reachability | No source awareness | TypeScript Compiler API AST scan (ESM, CJS, dynamic `import()`, JSX, CSS, scripts, inline configs) |
+| Alternative discovery | None | Multi-criteria comparison matrix (maintenance, license, TypeScript, bundle/API migration effort) |
+| Automated migration | Unsafe `--force` bumps | Multi-select approval gate -> `.depguard-backups/` -> AST codemods -> project test suite -> rollback |
+
+---
+
+## Static HTML Report vs. Live Dashboard
+
+To prevent untrusted files from running shell commands automatically, AuditGuard separates static viewing from live execution:
+
+| Surface | Trigger | Capabilities | Security Boundary |
+|---|---|---|---|
+| **Static HTML Audit Report**<br>(`depguard-reports/dependency-audit-YYYY-MM-DD.html`) | Automatic on every `scan` | Read-only KPIs, SVG health/severity charts, dependency graph, expandable package research, alternatives, AST diff previews, and interactive checkbox planner that builds the matching CLI upgrade command | Runs from `file://`; strictly sanitized (`escapeHtml` / `safeJsonForHtmlScript`), zero network or shell execution |
+| **Live Local Dashboard**<br>(`http://127.0.0.1:4848`) | `auditguard scan --open` or `auditguard report --open` | Full interactive triage, live **AI provider switcher**, **Re-scan**, **Review changes** dry-run diffs, **Start migration**, SSE live progress, validation logs, final migration HTML report, and **Rollback** | Loopback-only (`127.0.0.1`), DNS-rebinding `Host`/`Origin` validation, per-session `x-depguard-token` CSRF guard |
+
+---
+
+## CLI Command Explorer
+
+<details open>
+<summary><strong>Core Commands & Flags Reference</strong></summary>
+
+| Command | Purpose | Key Flags |
+|---|---|---|
+| `auditguard init` | Create `.depguardrc.json` and inspect environment | `-y, --yes`, `--force`, `--pm <manager>`, `--ai-provider <provider>`, `--ai-model <model>`, `--cwd <dir>` |
+| `auditguard scan` | Discover project, graph, AST usage, intelligence & HTML report | `--severity <level>`, `--format <html\|json>`, `--no-ai`, `--offline`, `--workspace <name>`, `--open`, `--out <path>`, `--concurrency <n>`, `--pm <manager>`, `--no-db`, `--cwd <dir>` |
+| `auditguard report` | Inspect latest saved report or launch live dashboard | `--open`, `--scan-id <id>`, `--cwd <dir>` |
+| `auditguard upgrade` | Preview or execute approved package & AST upgrades | `--dry-run`, `--severity <categories>`, `--packages <csv>`, `--interactive`, `--yes`, `--allow-sensitive`, `--offline`, `--cwd <dir>` |
+| `auditguard history` | View recorded migrations and validation outcomes | `--limit <n>`, `--json`, `--cwd <dir>` |
+| `auditguard rollback` | Restore manifests, lockfile & modified files from backup | `--migration-id <id>`, `--latest`, `--cwd <dir>` |
+| `auditguard doctor` | Verify Node.js, Git, PM binaries, config & API key status | `--json`, `--cwd <dir>` |
+| `auditguard config` | Inspect or update `.depguardrc.json` | `show`, `validate`, `get <key>`, `set <key> <value>` (`--cwd <dir>`) |
+| `auditguard ai-providers` | List supported AI providers, models & active env vars | `--cwd <dir>` |
+
+</details>
+
+<details>
+<summary><strong>Supported Package Managers & Lockfiles</strong></summary>
+
+| Package Manager | Manifest | Lockfile / Config | Runner | Frozen Verification Command |
+|---|---|---|---|---|
+| **npm** | `package.json` | `package-lock.json` / `npm-shrinkwrap.json` | `npx` | `npm ci --dry-run --ignore-scripts` |
+| **pnpm** | `package.json` | `pnpm-lock.yaml`, `pnpm-workspace.yaml` | `pnpm dlx` | `pnpm install --frozen-lockfile --ignore-scripts` |
+| **Yarn Classic** | `package.json` | `yarn.lock` (v1) | `yarn dlx` | `yarn install --frozen-lockfile --ignore-scripts` |
+| **Yarn Berry** | `package.json` | `yarn.lock` (`__metadata`), `.yarnrc.yml` | `yarn dlx` | `yarn install --immutable` |
+| **Bun** | `package.json` | `bun.lock` / `bun.lockb`, `bunfig.toml` | `bunx` | `bun install --frozen-lockfile --ignore-scripts` |
+
+*If conflicting lockfiles or `packageManager` mismatches are detected, AuditGuard halts cleanly and prompts instead of guessing or creating a second lockfile.*
+
+</details>
+
+---
+
+## AI Providers & Optional API Keys
+
+AuditGuard **does not require any API key** to scan vulnerabilities, analyze AST usage, compute health scores, generate HTML reports, or apply upgrades. An LLM key is completely optional and enhances natural-language explanations and breaking-change release note summaries (cached in `.depguard/depguard.db` and restricted to direct/flagged packages).
+
+<details>
+<summary><strong>Supported Providers & Environment Variables (<code>.env.example</code>)</strong></summary>
+
+| Provider ID | Default Model | Env Variable | Notes |
+|---|---|---|---|
+| `local-fallback` *(default)* | `deterministic-rules` | *(none)* | Runs completely locally without external AI APIs |
+| `groq` | `llama-3.3-70b-versatile` | `GROQ_API_KEY` | Fast OpenAI-compatible inference (`api.groq.com`) |
+| `openai` | `gpt-4o-mini` | `OPENAI_API_KEY` | OpenAI Chat Completions |
+| `anthropic` | `claude-3-5-haiku-latest` | `ANTHROPIC_API_KEY` | Native Anthropic Messages API |
+| `gemini` | `gemini-2.5-flash` | `GEMINI_API_KEY` / `GOOGLE_API_KEY` | Google Gemini REST API |
+| `openai-compatible` | `llama-3.3-70b-versatile` | `LLM_API_KEY` | Custom endpoint (Ollama, OpenRouter, Together, vLLM) |
+| `none` | `none` | *(none)* | Disables AI layer (`--no-ai`) |
+
+See [.env.example](./.env.example) for a ready-to-copy environment template (optional `GITHUB_TOKEN` increases GitHub API & Advisory rate limits).
+
+</details>
+
+---
+
+## Architecture & Flow Diagrams
+
+<details>
+<summary><strong>View System Architecture & Scan/Migration Sequence Diagrams (Mermaid)</strong></summary>
+
+### High-Level Component Architecture
 
 ```mermaid
 flowchart TB
@@ -77,12 +342,12 @@ flowchart TB
     Val -->|"Fail"| Rollback["Baseline Diff + Rollback Manager"]
 ```
 
-### Scan vs. Migration Flow
+### Interactive Scan-to-Rollback Workflow
 
 ```mermaid
 sequenceDiagram
     actor Dev as Developer
-    participant CLI as depguard CLI
+    participant CLI as auditguard CLI
     participant Core as Discovery + AST + Intel
     participant DB as SQLite (.depguard/depguard.db)
     participant HTML as Standalone HTML Report
@@ -94,124 +359,23 @@ sequenceDiagram
     Core->>DB: Cache intelligence & save scan + graph metadata
     Core->>HTML: Write depguard-reports/dependency-audit-YYYY-MM-DD.html
     CLI->>UI: Launch 127.0.0.1:4848 with session CSRF token
-    Dev->>UI: Select checkboxes (Critical / High / Medium+Low / All)
+    Dev->>UI: Select checkboxes (Only Critical / Only High / Medium+Low / All)
     Dev->>UI: Click "Review changes" -> inspect dry-run diffs
     Dev->>UI: Confirm & click "Start migration"
     UI->>Mig: Backup -> PM install/uninstall (--ignore-scripts) -> AST patches -> Frozen check -> Tests
     Mig-->>UI: Validation results + Final Migration HTML Report link (or Rollback button)
 ```
 
----
-
-## 4. Static HTML Report vs. Local Interactive Dashboard
-
-Understanding these two interfaces avoids confusion after running a scan:
-
-| Artifact / Surface | How to Open | Capabilities | Why |
-|---|---|---|---|
-| **Static HTML Audit Report** (`depguard-reports/dependency-audit-YYYY-MM-DD.html`) | Automatically written on `depguard scan`; open directly in any browser | Read-only KPIs, SVG charts, graph, severity tables, expandable package details, alternatives, AST diffs, and checkbox preview printing the matching `depguard upgrade` command | A `file://` HTML report cannot—and must not—run shell installs or mutate repository files when opened or shared |
-| **Live Local Dashboard** (`http://127.0.0.1:4848`) | `depguard scan --open` or `depguard report --open` | Everything above **plus** live **AI Provider switcher**, **Re-scan Project**, **Review changes** dry-run preview, **Start migration**, live SSE progress, **Validation Results**, **Final Migration Report**, and **Rollback** | Served by local Fastify with loopback `Host`/`Origin` checks and per-session `x-depguard-token` CSRF protection |
+</details>
 
 ---
 
-## 5. Installation & How to Run (`npm link` vs Alias vs Direct)
+## Configuration (`.depguardrc.json`)
 
-**Prerequisites:** Node.js `>= 22.0.0` (built-in `node:sqlite` & `node:test`).
+Generate `.depguardrc.json` automatically with `auditguard init`, or copy [.depguardrc.json.example](./.depguardrc.json.example). All settings are strictly validated with Zod.
 
-### Option A — Published npm Package (`npx` / `dlx` / `bunx` / global)
-
-```bash
-npx auditguard scan --open
-pnpm dlx auditguard scan --open
-yarn dlx auditguard scan --open
-bunx auditguard scan --open
-
-# Or install globally:
-npm install -g auditguard
-auditguard scan --open
-```
-
-*(Both `auditguard` and `depguard` CLI aliases are supported.)*
-
-### Option B — From Local Source Build
-
-```bash
-npm install
-npm run build
-npm link   # Run ONCE to expose `auditguard` globally from local source
-```
-
-Or add an alias in `~/.zshrc`:
-```bash
-alias auditguard="node /path/to/repo/dist/cli/index.js"
-```
-
----
-
-## 6. Supported Package Managers & Runners
-
-| Package Manager | Manifest | Lockfile | Ephemeral Runner | Frozen Verification Command |
-|---|---|---|---|---|
-| **npm** | `package.json` | `package-lock.json` / `npm-shrinkwrap.json` | `npx` | `npm ci --dry-run --ignore-scripts` |
-| **pnpm** | `package.json` | `pnpm-lock.yaml` (`pnpm-workspace.yaml`) | `pnpm dlx` | `pnpm install --frozen-lockfile --ignore-scripts` |
-| **Yarn Classic** | `package.json` | `yarn.lock` (v1) | `yarn dlx` | `yarn install --frozen-lockfile --ignore-scripts` |
-| **Yarn Berry** | `package.json` | `yarn.lock` (`__metadata`, `.yarnrc.yml`) | `yarn dlx` | `yarn install --immutable` |
-| **Bun** | `package.json` | `bun.lock` / `bun.lockb` (`bunfig.toml`) | `bunx` | `bun install --frozen-lockfile --ignore-scripts` |
-
----
-
-## 7. AI Providers & API Key Model (Groq, OpenAI, Anthropic, Gemini, Local)
-
-### Do you need an API key?
-- **To develop or build DepGuard AI:** **No.**
-- **To generate HTML reports, scan CVEs, score health, analyze AST usage, or run upgrades/migrations:** **No.** Everything deterministic runs with zero API key via `local-fallback`.
-- **When you DO provide an API key (optional):** Used strictly for:
-  1. Richer LLM-written package explanations (`generateFunctionalSummary`).
-  2. LLM extraction of breaking changes and migration steps from GitHub release notes (`summarizeBreakingChanges`).
-- **Rate-limit protection:** External LLM calls run **only on direct dependencies and flagged packages** (CVEs, deprecated, unmaintained, archived, or code-change upgrades) and cache responses in SQLite so large transitive trees do not hit API rate limits.
-
-### Supported Providers (`depguard ai-providers`)
-
-| Provider ID | Default Model | Env Variable | Notes |
-|---|---|---|---|
-| `groq` | `llama-3.3-70b-versatile` | `GROQ_API_KEY` | Fast OpenAI-compatible inference (`api.groq.com`) |
-| `openai` | `gpt-4o-mini` | `OPENAI_API_KEY` | Official OpenAI Chat Completions |
-| `anthropic` | `claude-3-5-haiku-latest` | `ANTHROPIC_API_KEY` | Native Anthropic Messages API |
-| `gemini` | `gemini-2.5-flash` | `GEMINI_API_KEY` / `GOOGLE_API_KEY` | Native Google Gemini REST API |
-| `openai-compatible` | `llama-3.3-70b-versatile` | `LLM_API_KEY` | Custom `endpoint` (Ollama, OpenRouter, Together, vLLM) |
-| `local-fallback` | `deterministic-rules` | *(none)* | Offline rule-based explanations |
-| `none` | `none` | *(none)* | Disables AI layer (`--no-ai`) |
-
-Configure Groq in a target repository via `.env` (see [.env.example](file:///Users/prabhanjansp/Documents/pachage_audit_project/.env.example)) or shell export:
-```bash
-export GROQ_API_KEY="gsk_your_key"
-auditguard init --ai-provider groq
-auditguard doctor
-```
-
----
-
-## 8. CLI Commands Reference
-
-```bash
-auditguard init [--yes] [--force] [--pm <manager>] [--ai-provider <provider>] [--ai-model <model>] [--cwd <dir>]
-auditguard scan [--severity <level>] [--format html|json] [--no-ai] [--offline] [--workspace <name>] [--open] [--out <path>] [--concurrency <n>] [--pm <manager>] [--no-db] [--cwd <dir>]
-auditguard report [--open] [--scan-id <id>] [--cwd <dir>]
-auditguard upgrade [--dry-run] [--severity <categories>] [--packages <csv>] [--interactive] [--yes] [--allow-sensitive] [--offline] [--cwd <dir>]
-auditguard history [--limit <n>] [--json] [--cwd <dir>]
-auditguard rollback [--migration-id <id>] [--latest] [--cwd <dir>]
-auditguard doctor [--json] [--cwd <dir>]
-auditguard config show | validate | get <key> | set <key> <value> [--cwd <dir>]
-auditguard ai-providers [--cwd <dir>]
-auditguard --help
-auditguard --version
-```
-
----
-
-## 9. Configuration (`.depguardrc.json`)
-
-Validated with Zod ([config.ts](file:///Users/prabhanjansp/Documents/pachage_audit_project/src/types/config.ts)):
+<details>
+<summary><strong>Expand Full <code>.depguardrc.json</code> Example & Field Reference</strong></summary>
 
 ```json
 {
@@ -249,54 +413,75 @@ Validated with Zod ([config.ts](file:///Users/prabhanjansp/Documents/pachage_aud
 }
 ```
 
----
+- Set `"ai.provider": "local-fallback"` if you want zero external LLM calls by default.
+- `"ai.allowSourceUpload": false` prevents uploading local source code snippets to an LLM without explicit approval.
+- `"security.ignoreLifecycleScripts": true` passes `--ignore-scripts` during automated installs.
 
-## 10. Package Health Scoring & Security Classification
-
-- **Deterministic Security Severity**: Derived from CVSS v3.1 scores (`>=9.0` Critical, `7.0–8.9` High, `4.0–6.9` Medium, `0.1–3.9` Low, `0` Informational) or authoritative OSV/GHSA/PM severity labels. Zero-CVE packages display *"No known vulnerabilities found (not a guarantee of safety)"*.
-- **Separation of Concerns**: Outdated or deprecated packages without vulnerabilities appear under **Maintenance & Non-Security Upgrade Findings**, never inflated into Critical security alerts.
-- **10-Dimension Health Score (`0–100` or `Unknown`)**: Security, Maintenance, Deprecation, Version freshness, Compatibility, Ecosystem adoption, License risk, Documentation quality, Repository health, Dependency stability. Missing telemetry stays `Unknown` rather than defaulting to healthy.
+</details>
 
 ---
 
-## 11. Migration Workflow
+## Security, Health Scoring & Migration Safety
 
-1. **Multi-Select Categories**: Pick any combination of `Only Critical`, `Only High`, `Medium + Low`, or `All` in the dashboard (or `--severity` in CLI). DepGuard computes the deduplicated union.
-2. **Dry-Run Preview**: Review target versions, unified AST code diffs, and sensitive-file flags (`auth`, `payment`, `db`, `security`, `public API`).
-3. **Backup & Approval**: Explicit approval triggers `.depguard-backups/<migrationId>/` saving manifests, lockfile, Git status, and target source files.
-4. **Update + AST Patch + Uninstall**: Installs updates via allowlisted PM adapters (`shell: false`, `--ignore-scripts`), applies AST codemods, and uninstalls superseded packages when migrating to alternatives.
-5. **Lockfile & Validation**: Ensures zero secondary lockfiles were created, runs frozen lockfile verification, executes project scripts (`typecheck`, `lint`, `test`, `build`), runs a post-migration security audit, and generates `depguard-reports/migration-report-<migrationId>.html`.
-6. **Rollback**: Any failed validation marks status `Failed` (never `Successful`) and offers `depguard rollback`.
+<details>
+<summary><strong>Deterministic Scoring, Security Controls & Migration Lifecycle</strong></summary>
+
+### Deterministic Security & 10-Dimension Health Scoring
+- **CVSS & Advisory Severity**: Mapped deterministically from CVSS v3.1 (`>=9.0` Critical, `7.0–8.9` High, `4.0–6.9` Medium, `0.1–3.9` Low, `0` Informational) and official OSV/GHSA advisories—never guessed by an LLM.
+- **No False Comfort**: Zero-CVE packages display *"No known vulnerabilities found (not a guarantee of safety)"*.
+- **Honest Telemetry**: Outdated non-vulnerable packages appear under **Maintenance & Non-Security Upgrade Findings**. Missing signals stay `Unknown` rather than inflating health scores.
+- **10 Scored Dimensions**: Security, Maintenance, Deprecation, Version freshness, Compatibility, Ecosystem adoption, License risk, Documentation quality, Repository health, and Dependency stability.
+
+### 6-Step Migration Safety Gate
+1. **Multi-Select Category Union**: Choose any combination of `Only Critical`, `Only High`, `Medium + Low`, or `All`.
+2. **Dry-Run AST Diff Preview**: Inspect exact AST rewrites and sensitive-file flags (`auth`, `payment`, `db`, `security`, public APIs).
+3. **Checkpoint Backup**: Saves manifests, lockfile, Git status, and target files into `.depguard-backups/<migrationId>/`.
+4. **Allowlisted Execution**: Runs PM adapters via `execa(..., { shell: false })` with `--ignore-scripts` and strict package-name validation.
+5. **Lockfile & Test Validation**: Verifies no conflicting lockfiles were created, runs frozen lockfile checks, project scripts (`typecheck`, `lint`, `test`, `build`), and post-migration security audit.
+6. **Final Report & Rollback**: Generates `depguard-reports/migration-report-<migrationId>.html`. Failed validations never mark `Successful` and offer instant `auditguard rollback`.
+
+</details>
 
 ---
 
-## 12. Security Model
+## Troubleshooting & FAQ
 
-- Zero shell interpolation (`execa` with `shell: false` + allowlisted binaries + npm package name validation).
-- `--ignore-scripts` enforced by default on package installs/uninstalls.
-- Path traversal & symlink containment (`assertPathInsideRoot` via `realpathSync`).
-- Strict HTML escaping (`escapeHtml`, `safeJsonForHtmlScript`) & URL protocol validation (`http:`/`https:` only).
-- Secret redaction in logs (`redactSecrets`) & `.env` gitignored.
-- Fastify binds to `127.0.0.1` with DNS-rebinding `Host`/`Origin` verification and per-session `x-depguard-token` CSRF check.
-- Explicit `ai.allowSourceUpload` consent gate before sending source file paths/snippets to LLMs.
+<details>
+<summary><strong>Common Questions & Fixes</strong></summary>
+
+- **`npx auditguard` fails with `could not determine executable to run`?**
+  Run `npx auditguard@latest scan --open` so `npm` fetches the newest published manifest rather than a cached older tag.
+- **Node version error or missing `node:sqlite`?**
+  AuditGuard requires Node.js `>= 22.0.0`. Upgrade Node (via `nvm install 22`, `fnm`, or nodejs.org) and confirm `node -v`.
+- **Static HTML report doesn't execute upgrades directly?**
+  By design, static HTML reports (`file://`) are read-only so opening or sharing a report cannot run commands on a machine. Launch the live interactive dashboard via `auditguard scan --open` (or `auditguard report --open`) to review diffs and start migrations.
+- **Do I need a Groq / OpenAI / Gemini API key?**
+  No. Scanning, CVE correlation, AST usage analysis, HTML reports, and migrations work out of the box with `local-fallback`.
+- **Conflicting lockfiles error?**
+  If a repo accidentally contains two lockfiles (e.g., `package-lock.json` and `yarn.lock`), AuditGuard stops safely. Specify `--pm npm` (or remove the unintended lockfile) rather than letting a tool guess.
+
+</details>
 
 ---
 
-## 13. Development Setup & Testing
+## Development & Testing
 
 ```bash
-npm run build       # Compiles TypeScript core (tsc) and React Tailwind UI (vite build)
-npm run typecheck   # Runs strict tsc --noEmit across core and web/
-npm test            # Runs all 22 automated unit, integration, and E2E tests
-npm pack --dry-run  # Inspects npm distribution tarball contents
+git clone <your-repo-url>
+cd auditguard
+npm install
+npm run build        # Compiles TypeScript core (tsc) and React + Tailwind dashboard (Vite)
+npm run typecheck    # Strict tsc --noEmit verification for core and web/
+npm test             # Runs all 22 unit, integration, and E2E tests (node --test)
+npm pack --dry-run   # Verifies npm tarball contents cleanly
 ```
 
 ---
 
-## 14. Known Limitations & License
+## Known Limitations & License
 
-- **Binary `bun.lockb`**: Decoded via `package.json` + `node_modules` reconciliation with a warning unless Bun's text `bun.lock` is present.
-- **Curated AST Codemod Adapters**: Automated AST rewrites currently handle import/require rewrites and curated adapters (`react-beautiful-dnd` → `@hello-pangea/dnd`, `faker` → `@faker-js/faker`, `node-sass` → `sass`, `moment` → `dayjs`); complex semantic refactors flag `requiresHumanApproval`.
-- **GitHub Unauthenticated Rate Limits**: Set optional `GITHUB_TOKEN` or use SQLite cache / `--offline` for large trees.
+- **Binary `bun.lockb`**: Inspected via `package.json` + `node_modules` reconciliation with a warning unless Bun's text `bun.lock` is present.
+- **AST Codemod Adapters**: Automatically rewrites standard ESM/CJS imports and curated migrations (`react-beautiful-dnd` → `@hello-pangea/dnd`, `faker` → `@faker-js/faker`, `node-sass` → `sass`, `moment` → `dayjs`); complex semantic rewrites pause for human review.
+- **GitHub API Rate Limits**: Unauthenticated requests can be rate-limited on large monorepos; set optional `GITHUB_TOKEN` or use SQLite caching / `--offline`.
 
-Licensed under [MIT](file:///Users/prabhanjansp/Documents/pachage_audit_project/LICENSE).
+Released under the [MIT License](./LICENSE).

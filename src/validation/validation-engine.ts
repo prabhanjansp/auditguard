@@ -54,7 +54,7 @@ export function discoverValidationCommands(
   const hasTypecheckScript = Boolean(scripts.typecheck || scripts['check-types']);
   if (!hasTypecheckScript && fs.existsSync(path.join(projectRoot, 'tsconfig.json'))) {
     const localTsc = path.join(projectRoot, 'node_modules', '.bin', 'tsc');
-    if (fs.existsSync(localTsc)) {
+    if (fs.existsSync(localTsc) || fs.existsSync(`${localTsc}.cmd`)) {
       specs.unshift({
         checkName: 'TypeScript tsc --noEmit',
         binary: 'npx',
