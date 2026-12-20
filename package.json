@@ -26,8 +26,8 @@
     "node": ">=22.0.0"
   },
   "bin": {
-    "auditguard": "./dist/cli/index.js",
-    "depguard": "./dist/cli/index.js"
+    "auditguard": "dist/cli/index.js",
+    "depguard": "dist/cli/index.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
