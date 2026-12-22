@@ -1,11 +1,12 @@
 # AuditGuard (`DepGuard AI`)
 
 [![npm version](https://img.shields.io/npm/v/auditguard?color=0ea5e9&label=npm)](https://www.npmjs.com/package/auditguard)
-[![npm downloads](https://img.shields.io/npm/dm/auditguard?color=10b981)](https://www.npmjs.com/package/auditguard)
 [![Node.js >= 22](https://img.shields.io/badge/node-%3E%3D22.0.0-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
 **Intelligent Dependency Audit, Package Ecosystem Health & Automated AST Migration CLI for JavaScript and TypeScript.**
+
+**npm Package:** https://www.npmjs.com/package/auditguard · **GitHub:** https://github.com/prabhanjansp/pachage_audit_project
 
 > **Core Engineering Principle:** Never confuse an *available* upgrade with a *safe* upgrade. AuditGuard validates dependency graphs, AST source usage, peer/framework constraints, frozen lockfiles, and project tests before any migration is declared successful—with instant one-command rollback if anything breaks.
 
@@ -135,8 +136,8 @@ Add convenience scripts to your project's `package.json`:
 #### 4. Install From Local Source Checkout
 
 ```bash
-git clone <your-repo-url>
-cd auditguard
+git clone https://github.com/prabhanjansp/pachage_audit_project.git
+cd pachage_audit_project
 npm install
 npm run build
 npm link
@@ -467,8 +468,8 @@ Generate `.depguardrc.json` automatically with `auditguard init`, or copy [.depg
 ## Development & Testing
 
 ```bash
-git clone <your-repo-url>
-cd auditguard
+git clone https://github.com/prabhanjansp/pachage_audit_project.git
+cd pachage_audit_project
 npm install
 npm run build        # Compiles TypeScript core (tsc) and React + Tailwind dashboard (Vite)
 npm run typecheck    # Strict tsc --noEmit verification for core and web/
