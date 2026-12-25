@@ -3,13 +3,13 @@
   "version": "0.1.5",
   "description": "AuditGuard (DepGuard AI) — Intelligent dependency audit, ecosystem intelligence, and automated package migration agent for JavaScript and TypeScript repositories.",
   "author": "Prabhanjan",
-  "homepage": "https://github.com/prabhanjansp/pachage_audit_project#readme",
+  "homepage": "https://github.com/prabhanjansp/auditguard#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/prabhanjansp/pachage_audit_project.git"
+    "url": "git+https://github.com/prabhanjansp/auditguard.git"
   },
   "bugs": {
-    "url": "https://github.com/prabhanjansp/pachage_audit_project/issues"
+    "url": "https://github.com/prabhanjansp/auditguard/issues"
   },
   "type": "module",
   "license": "MIT",

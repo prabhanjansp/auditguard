@@ -6,7 +6,7 @@
 
 **Intelligent Dependency Audit, Package Ecosystem Health & Automated AST Migration CLI for JavaScript and TypeScript.**
 
-**npm Package:** https://www.npmjs.com/package/auditguard · **GitHub:** https://github.com/prabhanjansp/pachage_audit_project
+**npm Package:** https://www.npmjs.com/package/auditguard · **GitHub:** https://github.com/prabhanjansp/auditguard
 
 > **Core Engineering Principle:** Never confuse an *available* upgrade with a *safe* upgrade. AuditGuard validates dependency graphs, AST source usage, peer/framework constraints, frozen lockfiles, and project tests before any migration is declared successful—with instant one-command rollback if anything breaks.
 
@@ -136,8 +136,8 @@ Add convenience scripts to your project's `package.json`:
 #### 4. Install From Local Source Checkout
 
 ```bash
-git clone https://github.com/prabhanjansp/pachage_audit_project.git
-cd pachage_audit_project
+git clone https://github.com/prabhanjansp/auditguard.git
+cd auditguard
 npm install
 npm run build
 npm link
@@ -476,8 +476,8 @@ Generate `.depguardrc.json` automatically with `auditguard init`, or copy [.depg
 ## Development & Testing
 
 ```bash
-git clone https://github.com/prabhanjansp/pachage_audit_project.git
-cd pachage_audit_project
+git clone https://github.com/prabhanjansp/auditguard.git
+cd auditguard
 npm install
 npm run build        # Compiles TypeScript core (tsc) and React + Tailwind dashboard (Vite)
 npm run typecheck    # Strict tsc --noEmit verification for core and web/
