@@ -432,14 +432,22 @@ Generate `.depguardrc.json` automatically with `auditguard init`, or copy [.depg
 - **No False Comfort**: Zero-CVE packages display *"No known vulnerabilities found (not a guarantee of safety)"*.
 - **Honest Telemetry**: Outdated non-vulnerable packages appear under **Maintenance & Non-Security Upgrade Findings**. Missing signals stay `Unknown` rather than inflating health scores.
 - **10 Scored Dimensions**: Security, Maintenance, Deprecation, Version freshness, Compatibility, Ecosystem adoption, License risk, Documentation quality, Repository health, and Dependency stability.
+- **Smart Telemetry & Monorepo Scoping**: `--workspace` scopes AST (`ESM`/`CJS`/`JSX` + member tags like `<Pkg.Component />`) and CSS scans directly to the selected workspace; skips external registry calls for local/workspace/git dependencies and trims SQLite packument caches.
 
 ### 6-Step Migration Safety Gate
 1. **Multi-Select Category Union**: Choose any combination of `Only Critical`, `Only High`, `Medium + Low`, or `All`.
 2. **Dry-Run AST Diff Preview**: Inspect exact AST rewrites and sensitive-file flags (`auth`, `payment`, `db`, `security`, public APIs).
 3. **Checkpoint Backup**: Saves manifests, lockfile, Git status, and target files into `.depguard-backups/<migrationId>/`.
-4. **Allowlisted Execution**: Runs PM adapters via `execa(..., { shell: false })` with `--ignore-scripts` and strict package-name validation.
+4. **Allowlisted Execution**: Runs PM adapters via `execa(..., { shell: false })` with `--ignore-scripts`, leading-`-` package/workspace flag guards, and safe non-root workspace resolution.
 5. **Lockfile & Test Validation**: Verifies no conflicting lockfiles were created, runs frozen lockfile checks, project scripts (`typecheck`, `lint`, `test`, `build`), and post-migration security audit.
 6. **Final Report & Rollback**: Generates `depguard-reports/migration-report-<migrationId>.html`. Failed validations never mark `Successful` and offer instant `auditguard rollback`.
+
+### Hardened Security & Supply-Chain Controls
+- **Zero Known Runtime CVEs**: Validated with Zod v4 (`>=4.6.7`) and served via native path-guarded static routes (`X-Content-Type-Options: nosniff`) without `@fastify/static`/`glob`.
+- **Loopback & CSRF Defense**: Rejects missing/non-loopback `Host` and `Origin` headers and verifies `x-depguard-token` using `crypto.timingSafeEqual`.
+- **Strict Injection & Traversal Guards**: Blocks leading `-`, `.`, and `_` in package/workspace names and enforces `assertPathInsideRoot` across manifests, backups, HTML reports, static assets, and `--format json --out` paths.
+- **Secret & Environment Isolation**: `.env` loading restricts keys to safe AI/GitHub token allowlists (blocking `NODE_*`, `NPM_*`, `YARN_*`, and proxy overrides), while logger redaction strips `gsk_`, `ghp_`, `github_pat_`, `npm_`, `sk-`, `AIza`, `Bearer`, and basic-auth tokens.
+- **Full AI Provider Parity**: `Groq`, `OpenAI`, `Anthropic`, `Gemini`, and OpenAI-compatible endpoints (`Ollama`/`OpenRouter`/`vLLM` with automatic `response_format` fallback) support both package summaries and release-note breaking-change extraction with `429`/`503` retries.
 
 </details>
 

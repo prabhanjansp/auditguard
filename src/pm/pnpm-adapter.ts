@@ -10,6 +10,7 @@ import {
   runAllowlistedCommand,
   validatePackageName,
   validatePackageSpec,
+  validateWorkspaceName,
 } from '../security/command-guard.js';
 
 export class PnpmAdapter implements PackageManagerAdapter {
@@ -40,7 +41,7 @@ export class PnpmAdapter implements PackageManagerAdapter {
     }
 
     if (options.workspaceName) {
-      args.push('--filter', options.workspaceName);
+      args.push('--filter', validateWorkspaceName(options.workspaceName));
     }
     if (options.ignoreLifecycleScripts) {
       args.push('--ignore-scripts');
@@ -58,7 +59,7 @@ export class PnpmAdapter implements PackageManagerAdapter {
     const pkg = validatePackageName(options.packageName);
     const args = ['remove', pkg];
     if (options.workspaceName) {
-      args.push('--filter', options.workspaceName);
+      args.push('--filter', validateWorkspaceName(options.workspaceName));
     }
     if (options.ignoreLifecycleScripts) {
       args.push('--ignore-scripts');

@@ -140,16 +140,50 @@ export async function investigatePackages(params: {
     config.scan.concurrency,
     async (dep) => {
       const version = dep.resolvedVersion ?? dep.installedVersion;
-      const identity = await clients.npm.fetchPackageIdentity(dep.name, version);
+      const isNonRegistrySource =
+        dep.installationSource === 'workspace' ||
+        dep.installationSource === 'file' ||
+        dep.installationSource === 'git' ||
+        dep.installationSource === 'url';
+
+      const identity: import('../types/intelligence.js').PackageIdentity = isNonRegistrySource
+        ? {
+            name: dep.name,
+            description: `Non-registry (${dep.installationSource}) package`,
+            officialWebsite: null,
+            npmRegistryUrl: `https://www.npmjs.com/package/${dep.name}`,
+            githubRepositoryUrl: null,
+            currentVersion: version,
+            latestVersion: null,
+            latestStableVersion: null,
+            currentReleaseDate: null,
+            latestReleaseDate: null,
+            initialPublicationDate: null,
+            license: null,
+            maintainers: [],
+            weeklyDownloads: null,
+            documentationAvailable: false,
+            readmeExcerpt: null,
+            hasNativeDependencies: false,
+            hasProvenance: false,
+            lifecycleScripts: [],
+            enginesNode: null,
+            availableVersions: [],
+            deprecatedMessageByVersion: {},
+          }
+        : await clients.npm.fetchPackageIdentity(dep.name, version, {
+            includeDownloads: dep.isDirect,
+          });
 
       const ghOwnerRepo = extractGitHubOwnerRepo(identity.githubRepositoryUrl);
       const shouldFetchGhAdvisories =
-        dep.isDirect || Boolean(process.env.GITHUB_TOKEN || process.env.GH_TOKEN);
+        !isNonRegistrySource &&
+        (dep.isDirect || Boolean(process.env.GITHUB_TOKEN || process.env.GH_TOKEN));
       const [github, depsDev, ghAdvisories] = await Promise.all([
-        ghOwnerRepo
+        !isNonRegistrySource && ghOwnerRepo
           ? clients.github.fetchRepositoryMetadata(ghOwnerRepo.owner, ghOwnerRepo.repo)
           : Promise.resolve(null),
-        dep.isDirect
+        !isNonRegistrySource && dep.isDirect
           ? clients.depsDev.fetchPackageInfo(dep.name, version)
           : Promise.resolve(null),
         shouldFetchGhAdvisories
@@ -299,7 +333,8 @@ export async function investigatePackages(params: {
           upgrade.decision === 'Upgrade available without code changes' ||
           upgrade.decision === 'Upgrade available with code changes' ||
           (upgrade.decision === 'Alternative recommended' &&
-            Boolean(migrationPlan?.patches.length)));
+            alternatives.length > 0 &&
+            (Boolean(migrationPlan?.patches.length) || !usage.isUsed)));
 
       const evidenceSources = [
         identity.latestVersion ? 'npm Registry' : null,

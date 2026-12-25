@@ -5,10 +5,10 @@ import { redactSecrets } from '../logging/logger.js';
 const ALLOWED_BINARIES = new Set(['npm', 'pnpm', 'yarn', 'bun', 'git', 'node', 'npx']);
 
 const VALID_NPM_PACKAGE_NAME =
-  /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
+  /^(?:@[A-Za-z0-9][A-Za-z0-9-._~]*\/)?[A-Za-z0-9][A-Za-z0-9-._~]*$/;
 
 const VALID_NPM_SPECIFIER =
-  /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*(?:@[A-Za-z0-9._^~>=<*+-]+)?$/;
+  /^(?:@[A-Za-z0-9][A-Za-z0-9-._~]*\/)?[A-Za-z0-9][A-Za-z0-9-._~]*(?:@[A-Za-z0-9._^~>=<*+-]+)?$/;
 
 export class CommandSecurityError extends Error {
   constructor(message: string) {
@@ -29,6 +29,21 @@ export function validatePackageSpec(spec: string): string {
     throw new CommandSecurityError(`Invalid or unsafe package specifier: "${spec}"`);
   }
   return spec;
+}
+
+export function validateWorkspaceName(name: string): string {
+  const trimmed = name.trim();
+  if (
+    !trimmed ||
+    trimmed.length > 214 ||
+    trimmed.startsWith('-') ||
+    trimmed.includes('..') ||
+    /[\s\0]/.test(trimmed) ||
+    !/^(?:@[A-Za-z0-9][A-Za-z0-9-._~]*\/)?[A-Za-z0-9.][A-Za-z0-9-._~/]*$/.test(trimmed)
+  ) {
+    throw new CommandSecurityError(`Invalid or unsafe workspace identifier: "${name}"`);
+  }
+  return trimmed;
 }
 
 export function assertAllowedBinary(binary: string): void {

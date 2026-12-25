@@ -38,7 +38,7 @@ export const DepGuardConfigSchema = z.object({
       apiKeyEnvVar: z.string().optional(),
       allowSourceUpload: z.boolean().default(false),
     })
-    .default({}),
+    .prefault({}),
   scan: z
     .object({
       includeDevDependencies: z.boolean().default(true),
@@ -50,14 +50,14 @@ export const DepGuardConfigSchema = z.object({
         .array(z.string())
         .default(['node_modules', '.git', 'dist', 'build', 'coverage', '.next', '.nuxt', '.depguard-backups']),
     })
-    .default({}),
+    .prefault({}),
   security: z
     .object({
       includeInformational: z.boolean().default(true),
       ignoreLifecycleScripts: z.boolean().default(true),
       failOnSeverity: SeverityLevelSchema.optional(),
     })
-    .default({}),
+    .prefault({}),
   migration: z
     .object({
       requireApproval: z.boolean().default(true),
@@ -66,14 +66,14 @@ export const DepGuardConfigSchema = z.object({
       runTests: z.boolean().default(true),
       allowSensitiveAutoApply: z.boolean().default(false),
     })
-    .default({}),
+    .prefault({}),
   report: z
     .object({
       format: z.enum(['html', 'json']).default('html'),
       outputDir: z.string().default('depguard-reports'),
       openAfterScan: z.boolean().default(false),
     })
-    .default({}),
+    .prefault({}),
 });
 
 export type DepGuardConfig = z.infer<typeof DepGuardConfigSchema>;

@@ -41,15 +41,50 @@ describe('Multi-Provider AI (Groq, OpenAI, Anthropic, Gemini, Compatible) & SQLi
       });
 
       if (url.includes('anthropic.com')) {
+        const userText = String(
+          (body as { messages?: Array<{ content?: string }> })?.messages?.[0]?.content ?? '',
+        );
+        const isBreaking = userText.includes('untrustedReleaseNotes');
         return new Response(
-          JSON.stringify({ content: [{ type: 'text', text: sampleJson }] }),
+          JSON.stringify({
+            content: [
+              {
+                type: 'text',
+                text: isBreaking
+                  ? JSON.stringify({
+                      breakingChanges: ['Removed legacy API'],
+                      migrationGuidance: ['Update import call'],
+                    })
+                  : sampleJson,
+              },
+            ],
+          }),
           { status: 200 },
         );
       }
       if (url.includes('generativelanguage.googleapis.com')) {
+        const promptText = String(
+          (body as { contents?: Array<{ parts?: Array<{ text?: string }> }> })?.contents?.[0]?.parts?.[0]?.text ?? '',
+        );
+        const isBreaking = promptText.includes('untrustedReleaseNotes');
         return new Response(
           JSON.stringify({
-            candidates: [{ content: { parts: [{ text: sampleJson }] } }],
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      text: isBreaking
+                        ? JSON.stringify({
+                            breakingChanges: ['Dropped Node 16'],
+                            migrationGuidance: ['Upgrade runtime'],
+                          })
+                        : sampleJson,
+                    },
+                  ],
+                },
+              },
+            ],
           }),
           { status: 200 },
         );
@@ -110,6 +145,13 @@ describe('Multi-Provider AI (Groq, OpenAI, Anthropic, Gemini, Compatible) & SQLi
     const antRes = await antProvider.generateFunctionalSummary(payload);
     assert.equal(antRes?.summary, 'Validated summary');
     assert.equal(calls[2]!.headers['x-api-key'], 'sk-ant-test');
+    const antBrk = await antProvider.summarizeBreakingChanges?.({
+      packageName: 'zod',
+      fromVersion: '3.0.0',
+      toVersion: '4.0.0',
+      releaseNotes: ['BREAKING CHANGE: Removed legacy API'],
+    });
+    assert.deepEqual(antBrk?.breakingChanges, ['Removed legacy API']);
 
     // 4. Gemini
     const gemCfg = getDefaultConfig();
@@ -118,7 +160,14 @@ describe('Multi-Provider AI (Groq, OpenAI, Anthropic, Gemini, Compatible) & SQLi
     assert.equal(gemProvider.name, 'gemini');
     const gemRes = await gemProvider.generateFunctionalSummary(payload);
     assert.equal(gemRes?.summary, 'Validated summary');
-    assert.equal(calls[3]!.headers['x-goog-api-key'], 'AIzaTestGeminiKey');
+    assert.equal(calls.find((c) => c.url.includes('generativelanguage'))?.headers['x-goog-api-key'], 'AIzaTestGeminiKey');
+    const gemBrk = await gemProvider.summarizeBreakingChanges?.({
+      packageName: 'zod',
+      fromVersion: '3.0.0',
+      toVersion: '4.0.0',
+      releaseNotes: ['Dropped Node 16'],
+    });
+    assert.deepEqual(gemBrk?.breakingChanges, ['Dropped Node 16']);
 
     // 5. Fallback when key is missing
     const missingCfg = getDefaultConfig();

@@ -4,6 +4,7 @@ const SECRET_PATTERNS: Array<[RegExp, string]> = [
   [/\bghp_[A-Za-z0-9]{20,}\b/g, 'ghp_[REDACTED]'],
   [/\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, 'github_pat_[REDACTED]'],
   [/\bnpm_[A-Za-z0-9]{20,}\b/g, 'npm_[REDACTED]'],
+  [/\bgsk_[A-Za-z0-9_-]{16,}\b/g, 'gsk_[REDACTED]'],
   [/\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{16,}\b/g, 'sk-[REDACTED]'],
   [/\bAIza[0-9A-Za-z_-]{20,}\b/g, 'AIza[REDACTED]'],
   [/(https?:\/\/)([^:@/\s]+):([^@/\s]+)@/gi, '$1[REDACTED]:[REDACTED]@'],

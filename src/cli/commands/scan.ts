@@ -4,6 +4,7 @@ import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import { execa } from 'execa';
 import { loadConfig } from '../../config/config-manager.js';
+import { safeWriteText } from '../../security/path-guard.js';
 import { loadProjectDotEnv } from '../../config/env-loader.js';
 import { executeMigrationPlan } from '../../migration/migration-engine.js';
 import { buildMigrationPreview } from '../../migration/migration-planner.js';
@@ -210,15 +211,12 @@ export async function runScanCommand(options: {
         }
       : report;
     if (options.out) {
-      fs.mkdirSync(path.dirname(path.resolve(cwd, options.out)), {
-        recursive: true,
-      });
-      fs.writeFileSync(
-        path.resolve(cwd, options.out),
-        JSON.stringify(filtered, null, 2),
-        'utf8',
+      const savedOut = safeWriteText(
+        cwd,
+        options.out,
+        `${JSON.stringify(filtered, null, 2)}\n`,
       );
-      console.log(`JSON audit report written to ${options.out}`);
+      console.log(`JSON audit report written to ${path.relative(cwd, savedOut) || options.out}`);
     } else {
       console.log(JSON.stringify(filtered, null, 2));
     }

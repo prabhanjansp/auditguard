@@ -63,18 +63,27 @@ export async function runAuditScan(
   if (options.abortSignal?.aborted) {
     throw new Error('Scan cancelled.');
   }
+  const baseConfigLoaded = loadConfig(projectRoot);
+  if (baseConfigLoaded.config.ai.apiKeyEnvVar) {
+    loadProjectDotEnv(projectRoot, [baseConfigLoaded.config.ai.apiKeyEnvVar]);
+  }
   const { config } = loadConfig(projectRoot, {
     ...(options.pmOverride ? { packageManager: options.pmOverride } : {}),
-    ...(options.noAi ? { ai: { enabled: false, provider: 'none', allowSourceUpload: false } } : {}),
+    ...(options.noAi
+      ? {
+          ai: {
+            ...baseConfigLoaded.config.ai,
+            enabled: false,
+            provider: 'none',
+            allowSourceUpload: false,
+          },
+        }
+      : {}),
     ...(options.concurrency
       ? {
           scan: {
-            includeDevDependencies: options.includeDev ?? true,
-            includeTransitive: options.includeTransitive ?? true,
+            ...baseConfigLoaded.config.scan,
             concurrency: options.concurrency,
-            cacheTtlMinutes: 360,
-            requestTimeoutMs: 10000,
-            ignoreDirs: ['node_modules', '.git', 'dist', 'build', 'coverage', '.depguard-backups'],
           },
         }
       : {}),
@@ -111,10 +120,17 @@ export async function runAuditScan(
   });
 
   if (options.workspaceFilter) {
-    discovery.workspaces = discovery.workspaces.filter(
+    const filteredWs = discovery.workspaces.filter(
       (w) =>
         w.name === options.workspaceFilter ||
         w.relativePath === options.workspaceFilter,
+    );
+    if (filteredWs.length === 0) {
+      throw new Error(`Workspace "${options.workspaceFilter}" not found in ${projectRoot}.`);
+    }
+    discovery.workspaces = filteredWs;
+    discovery.configFiles.packageJsonPaths = filteredWs.map((w) =>
+      path.join(w.path, 'package.json'),
     );
   }
 
@@ -131,10 +147,14 @@ export async function runAuditScan(
   });
 
   const allPkgNames = [...new Set(extracted.map((d) => d.name))];
+  const workspaceRoots = options.workspaceFilter
+    ? discovery.workspaces.map((w) => w.path)
+    : undefined;
   const usageResult = await analyzeProjectSourceUsage(
     discovery,
     allPkgNames,
     config.scan.ignoreDirs,
+    workspaceRoots,
   );
 
   const db = new DepGuardDatabase({

@@ -1,3 +1,15 @@
+import fs from 'node:fs';
+
+function readPackageVersion(): string {
+  try {
+    const pkgPath = new URL('../../package.json', import.meta.url);
+    const parsed = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as { version?: string };
+    return parsed.version || '0.1.0';
+  } catch {
+    return '0.1.0';
+  }
+}
+
 export type FetchLike = (
   input: string | URL,
   init?: RequestInit,
@@ -48,7 +60,7 @@ export class ResilientHttpClient {
     this.offline = options.offline ?? false;
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
     this.defaultHeaders = {
-      'user-agent': 'depguard-ai/0.1.0',
+      'user-agent': `depguard-ai/${readPackageVersion()}`,
       accept: 'application/json',
       ...options.headers,
     };

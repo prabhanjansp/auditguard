@@ -63,6 +63,50 @@ export function extractGitHubOwnerRepo(
   };
 }
 
+function trimPackumentForCache(
+  raw: RawNpmPackument,
+  installedVersion: string | null,
+): RawNpmPackument {
+  const latestTag = raw['dist-tags']?.latest ?? null;
+  const slimVersions: NonNullable<RawNpmPackument['versions']> = {};
+  for (const [ver, meta] of Object.entries(raw.versions ?? {})) {
+    const isTarget = ver === installedVersion || ver === latestTag;
+    if (isTarget) {
+      slimVersions[ver] = {
+        deprecated: meta.deprecated,
+        engines: meta.engines,
+        gypfile: meta.gypfile,
+        scripts: meta.scripts,
+        license: meta.license,
+        dist: meta.dist
+          ? {
+              shasum: meta.dist.shasum,
+              integrity: meta.dist.integrity,
+              attestations: meta.dist.attestations,
+            }
+          : undefined,
+      };
+    } else if (typeof meta.deprecated === 'string' && meta.deprecated.trim()) {
+      slimVersions[ver] = { deprecated: meta.deprecated };
+    } else {
+      slimVersions[ver] = {};
+    }
+  }
+
+  return {
+    name: raw.name,
+    description: typeof raw.description === 'string' ? raw.description.slice(0, 500) : undefined,
+    homepage: raw.homepage,
+    license: raw.license,
+    repository: raw.repository,
+    'dist-tags': raw['dist-tags'],
+    time: raw.time,
+    maintainers: raw.maintainers?.slice(0, 20),
+    readme: typeof raw.readme === 'string' ? raw.readme.slice(0, 1200) : undefined,
+    versions: slimVersions,
+  };
+}
+
 export class NpmRegistryClient {
   private readonly http: ResilientHttpClient;
   private readonly repo?: DepGuardRepository;
@@ -81,6 +125,7 @@ export class NpmRegistryClient {
   public async fetchPackageIdentity(
     packageName: string,
     installedVersion: string | null,
+    options?: { includeDownloads?: boolean },
   ): Promise<PackageIdentity> {
     const encoded = encodeURIComponent(packageName).replace(/^%40/, '@');
     const cacheKey = `npm:packument:${packageName}`;
@@ -91,10 +136,11 @@ export class NpmRegistryClient {
 
     let packument = cached;
     if (!packument) {
-      packument = await this.http.getJson<RawNpmPackument>(
+      const fetched = await this.http.getJson<RawNpmPackument>(
         `https://registry.npmjs.org/${encoded}`,
       );
-      if (packument) {
+      if (fetched) {
+        packument = trimPackumentForCache(fetched, installedVersion);
         this.repo?.setCachedIntel(
           cacheKey,
           'npm-registry',
@@ -111,7 +157,11 @@ export class NpmRegistryClient {
         this.http.isOffline(),
       )?.downloads ?? null;
 
-    if (weeklyDownloads === null && !this.http.isOffline()) {
+    if (
+      weeklyDownloads === null &&
+      !this.http.isOffline() &&
+      options?.includeDownloads !== false
+    ) {
       const dlResp = await this.http.getJson<{ downloads?: number }>(
         `https://api.npmjs.org/downloads/point/last-week/${encoded}`,
       );

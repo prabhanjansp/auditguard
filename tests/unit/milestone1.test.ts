@@ -17,6 +17,7 @@ import {
   saveConfig,
   validatePackageName,
   validatePackageSpec,
+  validateWorkspaceName,
   CommandSecurityError,
 } from '../../dist/index.js';
 import { runInitCommand } from '../../dist/cli/commands/init.js';
@@ -153,8 +154,15 @@ describe('Milestone 1: Config, Security, Logging & Package Manager Detection', (
     );
 
     assert.equal(validatePackageName('@scope/pkg-name'), '@scope/pkg-name');
+    assert.equal(validatePackageName('JSONStream'), 'JSONStream');
     assert.equal(validatePackageSpec('lodash@^4.17.21'), 'lodash@^4.17.21');
     assert.throws(() => validatePackageName('lodash; rm -rf /'), CommandSecurityError);
+    assert.throws(() => validatePackageName('--force'), CommandSecurityError);
+    assert.throws(() => validatePackageName('-g'), CommandSecurityError);
+    assert.throws(() => validatePackageName('@scope/--evil'), CommandSecurityError);
+    assert.equal(validateWorkspaceName('@acme/web'), '@acme/web');
+    assert.throws(() => validateWorkspaceName('--filter=evil'), CommandSecurityError);
+    assert.throws(() => validateWorkspaceName('../outside'), CommandSecurityError);
 
     assert.equal(
       escapeHtml('<script>alert("xss")</script>'),
@@ -167,10 +175,11 @@ describe('Milestone 1: Config, Security, Logging & Package Manager Detection', (
     );
 
     const redacted = redactSecrets(
-      'Authorization: Bearer abc.def.ghi token=ghp_1234567890123456789012 url=https://user:pass@example.com',
+      'Authorization: Bearer abc.def.ghi token=ghp_1234567890123456789012 groq=gsk_abcd1234efgh5678ijkl9012 url=https://user:pass@example.com',
     );
     assert.ok(!redacted.includes('abc.def.ghi'));
     assert.ok(!redacted.includes('ghp_1234567890123456789012'));
+    assert.ok(!redacted.includes('gsk_abcd1234efgh5678ijkl9012'));
     assert.ok(!redacted.includes('pass'));
   });
 

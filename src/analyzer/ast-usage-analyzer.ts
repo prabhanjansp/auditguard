@@ -77,6 +77,7 @@ export async function analyzeProjectSourceUsage(
   discovery: ProjectDiscoveryResult,
   trackedPackages: string[],
   ignoreDirs: string[] = ['node_modules', '.git', 'dist', 'build', 'coverage', '.depguard-backups'],
+  sourceRoots?: string[],
 ): Promise<ProjectUsageAnalysisResult> {
   const trackedSet = new Set(trackedPackages);
   const byPackage = new Map<string, PackageUsageSummary>();
@@ -108,12 +109,19 @@ export async function analyzeProjectSourceUsage(
   }
 
   const ignoreGlobs = ignoreDirs.map((d) => `**/${d}/**`);
-  const sourceFiles = await fg(['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'], {
-    cwd: discovery.projectRoot,
-    absolute: true,
-    onlyFiles: true,
-    ignore: ignoreGlobs,
-  });
+  const scanRoots =
+    sourceRoots && sourceRoots.length > 0 ? sourceRoots : [discovery.projectRoot];
+  const fileSets = await Promise.all(
+    scanRoots.map((rootDir) =>
+      fg(['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'], {
+        cwd: rootDir,
+        absolute: true,
+        onlyFiles: true,
+        ignore: ignoreGlobs,
+      }),
+    ),
+  );
+  const sourceFiles = [...new Set(fileSets.flat())];
 
   const addLocation = (
     pkg: string,
@@ -364,28 +372,50 @@ export async function analyzeProjectSourceUsage(
         }
       }
 
-      // 4. JSX Component usages: <DragDropContext ...>
-      if (
-        (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
-        ts.isIdentifier(node.tagName)
-      ) {
-        const pkg = localBindingToPkg.get(node.tagName.text);
-        if (pkg) {
-          const { line, column } = lineAndCol(sf, node.getStart(sf));
-          addLocation(
-            pkg,
-            {
-              filePath,
-              relativePath: relPath,
-              line,
-              column,
-              kind: 'jsx-component',
-              importedSymbols: [],
-              apiCalls: [`<${node.tagName.text} />`],
-              snippet: snippetAtLine(content, line),
-            },
-            role,
-          );
+      // 4. JSX Component usages: <DragDropContext ...> or <Pkg.Component ...>
+      if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+        if (ts.isIdentifier(node.tagName)) {
+          const pkg = localBindingToPkg.get(node.tagName.text);
+          if (pkg) {
+            const { line, column } = lineAndCol(sf, node.getStart(sf));
+            addLocation(
+              pkg,
+              {
+                filePath,
+                relativePath: relPath,
+                line,
+                column,
+                kind: 'jsx-component',
+                importedSymbols: [],
+                apiCalls: [`<${node.tagName.text} />`],
+                snippet: snippetAtLine(content, line),
+              },
+              role,
+            );
+          }
+        } else if (
+          ts.isPropertyAccessExpression(node.tagName) &&
+          ts.isIdentifier(node.tagName.expression)
+        ) {
+          const rootIdent = node.tagName.expression.text;
+          const pkg = localBindingToPkg.get(rootIdent);
+          if (pkg) {
+            const { line, column } = lineAndCol(sf, node.getStart(sf));
+            addLocation(
+              pkg,
+              {
+                filePath,
+                relativePath: relPath,
+                line,
+                column,
+                kind: 'jsx-component',
+                importedSymbols: [],
+                apiCalls: [`<${rootIdent}.${node.tagName.name.text} />`],
+                snippet: snippetAtLine(content, line),
+              },
+              role,
+            );
+          }
         }
       }
 
@@ -450,11 +480,16 @@ export async function analyzeProjectSourceUsage(
   }
 
   // 6. Scan CSS/SCSS/LESS @import / @use references
-  const styleFiles = await fg(['**/*.{css,scss,sass,less}'], {
-    cwd: discovery.projectRoot,
-    absolute: true,
-    ignore: ignoreGlobs,
-  });
+  const styleFileSets = await Promise.all(
+    scanRoots.map((rootDir) =>
+      fg(['**/*.{css,scss,sass,less}'], {
+        cwd: rootDir,
+        absolute: true,
+        ignore: ignoreGlobs,
+      }),
+    ),
+  );
+  const styleFiles = [...new Set(styleFileSets.flat())];
   for (const stylePath of styleFiles) {
     const relPath = toPosix(path.relative(discovery.projectRoot, stylePath));
     const text = safeReadText(discovery.projectRoot, stylePath);

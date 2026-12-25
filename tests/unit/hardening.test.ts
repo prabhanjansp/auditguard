@@ -6,8 +6,11 @@ import path from 'node:path';
 import {
   analyzeProjectSourceUsage,
   createDashboardServer,
+  loadProjectDotEnv,
+  PathTraversalError,
   runAuditScan,
 } from '../../dist/index.js';
+import { runScanCommand } from '../../dist/cli/commands/scan.js';
 import type { AIProvider, ProjectDiscoveryResult } from '../../dist/index.js';
 
 function mkTemp(): string {
@@ -233,12 +236,50 @@ describe('Security, Performance & Auditing Hardening', () => {
       },
     });
 
+    const emptyHost = await app.inject({
+      method: 'GET',
+      url: '/api/health',
+      headers: { host: '   ' },
+    });
+    assert.equal(emptyHost.statusCode, 403);
+
     const badHost = await app.inject({
       method: 'GET',
       url: '/api/health',
       headers: { host: 'evil.attacker.com:4848' },
     });
     assert.equal(badHost.statusCode, 403);
+
+    const staticTraversal = await app.inject({
+      method: 'GET',
+      url: '/assets/../../package.json',
+      headers: { host: '127.0.0.1:4848' },
+    });
+    assert.ok(staticTraversal.statusCode === 403 || staticTraversal.statusCode === 404);
+
+    // .env blocklist rejects dangerous NODE_/NPM_ keys while accepting allowlisted API keys
+    fs.writeFileSync(
+      path.join(dir, '.env'),
+      'NODE_OPTIONS="--require /tmp/evil.js"\nNPM_CONFIG_REGISTRY="https://evil.test"\nGROQ_API_KEY="gsk_safe_test_key_123456"\n',
+    );
+    const loadedEnvKeys = loadProjectDotEnv(dir);
+    assert.ok(!loadedEnvKeys.includes('NODE_OPTIONS'));
+    assert.ok(!loadedEnvKeys.includes('NPM_CONFIG_REGISTRY'));
+    delete process.env.GROQ_API_KEY;
+
+    // JSON --out traversal guard blocks writing outside project root
+    await assert.rejects(
+      () =>
+        runScanCommand({
+          cwd: dir,
+          format: 'json',
+          offline: true,
+          noAi: true,
+          noDb: true,
+          out: '../../outside-report.json',
+        }),
+      PathTraversalError,
+    );
 
     const badOrigin = await app.inject({
       method: 'GET',

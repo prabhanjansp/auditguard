@@ -10,6 +10,7 @@ import {
   runAllowlistedCommand,
   validatePackageName,
   validatePackageSpec,
+  validateWorkspaceName,
 } from '../security/command-guard.js';
 
 export class NpmAdapter implements PackageManagerAdapter {
@@ -36,7 +37,7 @@ export class NpmAdapter implements PackageManagerAdapter {
     }
 
     if (options.workspaceName) {
-      args.push('--workspace', options.workspaceName);
+      args.push('--workspace', validateWorkspaceName(options.workspaceName));
     }
     if (options.ignoreLifecycleScripts) {
       args.push('--ignore-scripts');
@@ -54,7 +55,7 @@ export class NpmAdapter implements PackageManagerAdapter {
     const pkg = validatePackageName(options.packageName);
     const args = ['uninstall', pkg];
     if (options.workspaceName) {
-      args.push('--workspace', options.workspaceName);
+      args.push('--workspace', validateWorkspaceName(options.workspaceName));
     }
     if (options.ignoreLifecycleScripts) {
       args.push('--ignore-scripts');

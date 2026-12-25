@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { execa } from 'execa';
 import type { CommandResult, PackageManagerName } from '../types/common.js';
 import type {
@@ -10,10 +12,47 @@ import {
   runAllowlistedCommand,
   validatePackageName,
   validatePackageSpec,
+  validateWorkspaceName,
 } from '../security/command-guard.js';
+import { assertPathInsideRoot, safeReadJson } from '../security/path-guard.js';
 import { NpmAdapter } from './npm-adapter.js';
 import { PnpmAdapter } from './pnpm-adapter.js';
 import { YarnBerryAdapter, YarnClassicAdapter } from './yarn-adapters.js';
+
+function resolveBunWorkspaceCwd(projectRoot: string, workspaceName?: string): string {
+  if (!workspaceName) return projectRoot;
+  const clean = validateWorkspaceName(workspaceName);
+  const directDir = path.join(projectRoot, clean);
+  if (fs.existsSync(path.join(directDir, 'package.json'))) {
+    return assertPathInsideRoot(projectRoot, directDir);
+  }
+  const rootPkg = path.join(projectRoot, 'package.json');
+  if (fs.existsSync(rootPkg)) {
+    const raw = safeReadJson<{ workspaces?: string[] | { packages?: string[] } }>(projectRoot, rootPkg);
+    const globs = Array.isArray(raw.workspaces)
+      ? raw.workspaces
+      : raw.workspaces?.packages ?? [];
+    for (const g of globs) {
+      const base = g.replace(/\/\*+$/, '').replace(/\/+$/, '');
+      const candidateDir = path.join(projectRoot, base);
+      if (!fs.existsSync(candidateDir)) continue;
+      for (const entry of fs.readdirSync(candidateDir, { withFileTypes: true })) {
+        if (!entry.isDirectory()) continue;
+        const pkgFile = path.join(candidateDir, entry.name, 'package.json');
+        if (!fs.existsSync(pkgFile)) continue;
+        try {
+          const pkg = safeReadJson<{ name?: string }>(projectRoot, pkgFile);
+          if (pkg.name === clean) {
+            return assertPathInsideRoot(projectRoot, path.join(candidateDir, entry.name));
+          }
+        } catch {
+          // ignore malformed workspace manifest
+        }
+      }
+    }
+  }
+  return projectRoot;
+}
 
 export class BunAdapter implements PackageManagerAdapter {
   public readonly name = 'bun' as const;
@@ -45,8 +84,12 @@ export class BunAdapter implements PackageManagerAdapter {
     if (options.ignoreLifecycleScripts) {
       args.push('--ignore-scripts');
     }
+    if (options.dryRun) {
+      args.push('--dry-run');
+    }
 
-    return runAllowlistedCommand(this.binary, args, { cwd: options.projectRoot });
+    const cwd = resolveBunWorkspaceCwd(options.projectRoot, options.workspaceName);
+    return runAllowlistedCommand(this.binary, args, { cwd });
   }
 
   public async uninstallPackage(
@@ -57,7 +100,8 @@ export class BunAdapter implements PackageManagerAdapter {
     if (options.ignoreLifecycleScripts) {
       args.push('--ignore-scripts');
     }
-    return runAllowlistedCommand(this.binary, args, { cwd: options.projectRoot });
+    const cwd = resolveBunWorkspaceCwd(options.projectRoot, options.workspaceName);
+    return runAllowlistedCommand(this.binary, args, { cwd });
   }
 
   public async verifyFrozenLockfile(projectRoot: string): Promise<CommandResult> {

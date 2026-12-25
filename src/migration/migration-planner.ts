@@ -34,8 +34,16 @@ export async function buildMigrationPreview(params: {
       ? pkg.alternatives[0]!.name
       : name;
     const toVersion = isAlt
-      ? 'latest'
+      ? pkg.migrationPlan?.toVersion ?? 'latest'
       : pkg.upgrade.recommendedTargetVersion ?? pkg.upgrade.latestVersion;
+
+    const childWorkspaces = pkg.dependency.workspaceNames.filter(
+      (w) => w !== report.projectName,
+    );
+    const workspaceName =
+      report.configFiles.packageJsonPaths.length > 1 && childWorkspaces.length === 1
+        ? childWorkspaces[0]
+        : undefined;
 
     const patches = pkg.migrationPlan?.patches ?? [];
     const sensitiveWarnings = pkg.migrationPlan?.sensitiveWarnings ?? [];
@@ -50,7 +58,7 @@ export async function buildMigrationPreview(params: {
       fromVersion: pkg.upgrade.installedVersion,
       toVersion,
       dependencyType: pkg.dependency.dependencyType,
-      workspaceName: pkg.dependency.workspaceNames[0],
+      workspaceName,
       requiresCodeChanges:
         pkg.upgrade.requiresCodeChanges || patches.length > 0,
       requiresHumanApproval,

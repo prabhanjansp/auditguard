@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
+import fs from 'node:fs';
 import path from 'node:path';
 import { runInitCommand } from './commands/init.js';
 import {
@@ -22,7 +23,17 @@ import type {
 import { listSupportedAIProviders } from '../ai/reasoning-engine.js';
 import { loadProjectDotEnv } from '../config/env-loader.js';
 
-export const DEPGUARD_VERSION = '0.1.0';
+function readPackageVersion(): string {
+  try {
+    const pkgPath = new URL('../../package.json', import.meta.url);
+    const parsed = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as { version?: string };
+    return parsed.version || '0.1.0';
+  } catch {
+    return '0.1.0';
+  }
+}
+
+export const DEPGUARD_VERSION = readPackageVersion();
 
 export function createCliProgram(): Command {
   const program = new Command();

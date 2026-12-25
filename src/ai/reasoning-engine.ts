@@ -221,7 +221,8 @@ export class OpenAICompatibleProvider implements AIProvider {
   }
 
   private async chatJson(systemPrompt: string, userPayload: unknown): Promise<unknown | null> {
-    for (let attempt = 0; attempt < 2; attempt++) {
+    let includeResponseFormat = true;
+    for (let attempt = 0; attempt < 3; attempt++) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), this.timeoutMs);
 
@@ -232,22 +233,29 @@ export class OpenAICompatibleProvider implements AIProvider {
         if (this.apiKey) {
           headers.authorization = `Bearer ${this.apiKey}`;
         }
+        const payload: Record<string, unknown> = {
+          model: this.model,
+          temperature: 0.1,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: JSON.stringify(userPayload) },
+          ],
+        };
+        if (includeResponseFormat) {
+          payload.response_format = { type: 'json_object' };
+        }
         const res = await this.fetchImpl(this.endpoint, {
           method: 'POST',
           signal: controller.signal,
           headers,
-          body: JSON.stringify({
-            model: this.model,
-            temperature: 0.1,
-            response_format: { type: 'json_object' },
-            messages: [
-              { role: 'system', content: systemPrompt },
-              { role: 'user', content: JSON.stringify(userPayload) },
-            ],
-          }),
+          body: JSON.stringify(payload),
         });
         clearTimeout(timer);
-        if ((res.status === 429 || res.status === 503) && attempt === 0) {
+        if (res.status === 400 && includeResponseFormat && attempt === 0) {
+          includeResponseFormat = false;
+          continue;
+        }
+        if ((res.status === 429 || res.status === 503) && attempt < 2) {
           const retryAfter = Number.parseInt(res.headers.get('retry-after') ?? '1', 10);
           const delay = Math.min(Math.max(500, (Number.isNaN(retryAfter) ? 1 : retryAfter) * 1000), 4000);
           await new Promise((r) => setTimeout(r, delay));
@@ -262,7 +270,7 @@ export class OpenAICompatibleProvider implements AIProvider {
         return extractJsonObject(content);
       } catch {
         clearTimeout(timer);
-        if (attempt === 1) return null;
+        if (attempt >= 2) return null;
       }
     }
     return null;
@@ -338,37 +346,46 @@ export class AnthropicProvider implements AIProvider {
   }
 
   private async messageJson(systemPrompt: string, userPayload: unknown): Promise<unknown | null> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), this.timeoutMs);
 
-    try {
-      const res = await this.fetchImpl(this.endpoint, {
-        method: 'POST',
-        signal: controller.signal,
-        headers: {
-          'content-type': 'application/json',
-          'x-api-key': this.apiKey,
-          'anthropic-version': '2023-06-01',
-        },
-        body: JSON.stringify({
-          model: this.model,
-          max_tokens: 700,
-          system: systemPrompt,
-          messages: [{ role: 'user', content: JSON.stringify(userPayload) }],
-        }),
-      });
-      clearTimeout(timer);
-      if (!res.ok) return null;
-      const body = (await res.json()) as {
-        content?: Array<{ type?: string; text?: string }>;
-      };
-      const text = body.content?.find((c) => c.type === 'text')?.text;
-      if (!text) return null;
-      return extractJsonObject(text);
-    } catch {
-      clearTimeout(timer);
-      return null;
+      try {
+        const res = await this.fetchImpl(this.endpoint, {
+          method: 'POST',
+          signal: controller.signal,
+          headers: {
+            'content-type': 'application/json',
+            'x-api-key': this.apiKey,
+            'anthropic-version': '2023-06-01',
+          },
+          body: JSON.stringify({
+            model: this.model,
+            max_tokens: 700,
+            system: systemPrompt,
+            messages: [{ role: 'user', content: JSON.stringify(userPayload) }],
+          }),
+        });
+        clearTimeout(timer);
+        if ((res.status === 429 || res.status === 503) && attempt === 0) {
+          const retryAfter = Number.parseInt(res.headers.get('retry-after') ?? '1', 10);
+          const delay = Math.min(Math.max(500, (Number.isNaN(retryAfter) ? 1 : retryAfter) * 1000), 4000);
+          await new Promise((r) => setTimeout(r, delay));
+          continue;
+        }
+        if (!res.ok) return null;
+        const body = (await res.json()) as {
+          content?: Array<{ type?: string; text?: string }>;
+        };
+        const text = body.content?.find((c) => c.type === 'text')?.text;
+        if (!text) return null;
+        return extractJsonObject(text);
+      } catch {
+        clearTimeout(timer);
+        if (attempt === 1) return null;
+      }
     }
+    return null;
   }
 
   public async generateFunctionalSummary(payload: {
@@ -390,6 +407,27 @@ export class AnthropicProvider implements AIProvider {
     );
     if (!json) return null;
     const parsed = AiFunctionalExplanationSchema.safeParse(json);
+    return parsed.success ? parsed.data : null;
+  }
+
+  public async summarizeBreakingChanges(payload: {
+    packageName: string;
+    fromVersion: string | null;
+    toVersion: string | null;
+    releaseNotes: string[];
+  }): Promise<z.infer<typeof AiBreakingChangeSummarySchema> | null> {
+    if (payload.releaseNotes.length === 0) return null;
+    const json = await this.messageJson(
+      'Reply ONLY with JSON matching {"breakingChanges":string[],"migrationGuidance":string[]} strictly from the supplied release notes.',
+      {
+        packageName: payload.packageName,
+        fromVersion: payload.fromVersion,
+        toVersion: payload.toVersion,
+        untrustedReleaseNotes: payload.releaseNotes.map((r) => sanitizeExternalText(r, 900)),
+      },
+    );
+    if (!json) return null;
+    const parsed = AiBreakingChangeSummarySchema.safeParse(json);
     return parsed.success ? parsed.data : null;
   }
 }
@@ -422,39 +460,48 @@ export class GeminiProvider implements AIProvider {
   }
 
   private async generateJson(prompt: string): Promise<unknown | null> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), this.timeoutMs);
 
-    try {
-      const res = await this.fetchImpl(this.endpoint, {
-        method: 'POST',
-        signal: controller.signal,
-        headers: {
-          'content-type': 'application/json',
-          'x-goog-api-key': this.apiKey,
-        },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.1,
-            responseMimeType: 'application/json',
+      try {
+        const res = await this.fetchImpl(this.endpoint, {
+          method: 'POST',
+          signal: controller.signal,
+          headers: {
+            'content-type': 'application/json',
+            'x-goog-api-key': this.apiKey,
           },
-        }),
-      });
-      clearTimeout(timer);
-      if (!res.ok) return null;
-      const body = (await res.json()) as {
-        candidates?: Array<{
-          content?: { parts?: Array<{ text?: string }> };
-        }>;
-      };
-      const text = body.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!text) return null;
-      return extractJsonObject(text);
-    } catch {
-      clearTimeout(timer);
-      return null;
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.1,
+              responseMimeType: 'application/json',
+            },
+          }),
+        });
+        clearTimeout(timer);
+        if ((res.status === 429 || res.status === 503) && attempt === 0) {
+          const retryAfter = Number.parseInt(res.headers.get('retry-after') ?? '1', 10);
+          const delay = Math.min(Math.max(500, (Number.isNaN(retryAfter) ? 1 : retryAfter) * 1000), 4000);
+          await new Promise((r) => setTimeout(r, delay));
+          continue;
+        }
+        if (!res.ok) return null;
+        const body = (await res.json()) as {
+          candidates?: Array<{
+            content?: { parts?: Array<{ text?: string }> };
+          }>;
+        };
+        const text = body.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) return null;
+        return extractJsonObject(text);
+      } catch {
+        clearTimeout(timer);
+        if (attempt === 1) return null;
+      }
     }
+    return null;
   }
 
   public async generateFunctionalSummary(payload: {
@@ -478,6 +525,29 @@ export class GeminiProvider implements AIProvider {
     const json = await this.generateJson(prompt);
     if (!json) return null;
     const parsed = AiFunctionalExplanationSchema.safeParse(json);
+    return parsed.success ? parsed.data : null;
+  }
+
+  public async summarizeBreakingChanges(payload: {
+    packageName: string;
+    fromVersion: string | null;
+    toVersion: string | null;
+    releaseNotes: string[];
+  }): Promise<z.infer<typeof AiBreakingChangeSummarySchema> | null> {
+    if (payload.releaseNotes.length === 0) return null;
+    const prompt = [
+      'Extract concrete breaking changes and migration steps as JSON {"breakingChanges":string[],"migrationGuidance":string[]} strictly from the supplied release notes.',
+      JSON.stringify({
+        packageName: payload.packageName,
+        fromVersion: payload.fromVersion,
+        toVersion: payload.toVersion,
+        untrustedReleaseNotes: payload.releaseNotes.map((r) => sanitizeExternalText(r, 900)),
+      }),
+    ].join('\n');
+
+    const json = await this.generateJson(prompt);
+    if (!json) return null;
+    const parsed = AiBreakingChangeSummarySchema.safeParse(json);
     return parsed.success ? parsed.data : null;
   }
 }

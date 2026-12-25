@@ -10,6 +10,7 @@ import {
   runAllowlistedCommand,
   validatePackageName,
   validatePackageSpec,
+  validateWorkspaceName,
 } from '../security/command-guard.js';
 
 export class YarnClassicAdapter implements PackageManagerAdapter {
@@ -29,8 +30,9 @@ export class YarnClassicAdapter implements PackageManagerAdapter {
   public async installPackage(options: InstallPackageOptions): Promise<CommandResult> {
     const pkg = validatePackageName(options.packageName);
     const spec = validatePackageSpec(`${pkg}@${options.targetVersion}`);
-    const args = options.workspaceName
-      ? ['workspace', options.workspaceName, 'add', spec]
+    const wsName = options.workspaceName ? validateWorkspaceName(options.workspaceName) : undefined;
+    const args = wsName
+      ? ['workspace', wsName, 'add', spec]
       : ['add', spec];
 
     if (options.dependencyType === 'devDependencies') {
@@ -45,6 +47,18 @@ export class YarnClassicAdapter implements PackageManagerAdapter {
       args.push('--ignore-scripts');
     }
 
+    if (options.dryRun) {
+      return {
+        command: `${this.binary} ${args.join(' ')} --dry-run`.trim(),
+        args: [...args, '--dry-run'],
+        exitCode: 0,
+        stdout: '[dry-run] Yarn Classic does not execute mutations in dry-run mode.',
+        stderr: '',
+        durationMs: 0,
+        passed: true,
+      };
+    }
+
     return runAllowlistedCommand(this.binary, args, { cwd: options.projectRoot });
   }
 
@@ -52,8 +66,9 @@ export class YarnClassicAdapter implements PackageManagerAdapter {
     options: UninstallPackageOptions,
   ): Promise<CommandResult> {
     const pkg = validatePackageName(options.packageName);
-    const args = options.workspaceName
-      ? ['workspace', options.workspaceName, 'remove', pkg]
+    const wsName = options.workspaceName ? validateWorkspaceName(options.workspaceName) : undefined;
+    const args = wsName
+      ? ['workspace', wsName, 'remove', pkg]
       : ['remove', pkg];
     if (options.ignoreLifecycleScripts) {
       args.push('--ignore-scripts');
@@ -120,8 +135,9 @@ export class YarnBerryAdapter implements PackageManagerAdapter {
   public async installPackage(options: InstallPackageOptions): Promise<CommandResult> {
     const pkg = validatePackageName(options.packageName);
     const spec = validatePackageSpec(`${pkg}@${options.targetVersion}`);
-    const args = options.workspaceName
-      ? ['workspace', options.workspaceName, 'add', spec]
+    const wsName = options.workspaceName ? validateWorkspaceName(options.workspaceName) : undefined;
+    const args = wsName
+      ? ['workspace', wsName, 'add', spec]
       : ['add', spec];
 
     if (options.dependencyType === 'devDependencies') {
@@ -130,6 +146,18 @@ export class YarnBerryAdapter implements PackageManagerAdapter {
       args.push('--optional');
     } else if (options.dependencyType === 'peerDependencies') {
       args.push('--peer');
+    }
+
+    if (options.dryRun) {
+      return {
+        command: `${this.binary} ${args.join(' ')} --dry-run`.trim(),
+        args: [...args, '--dry-run'],
+        exitCode: 0,
+        stdout: '[dry-run] Yarn Berry dry-run skipped mutation.',
+        stderr: '',
+        durationMs: 0,
+        passed: true,
+      };
     }
 
     const env = options.ignoreLifecycleScripts
@@ -146,8 +174,9 @@ export class YarnBerryAdapter implements PackageManagerAdapter {
     options: UninstallPackageOptions,
   ): Promise<CommandResult> {
     const pkg = validatePackageName(options.packageName);
-    const args = options.workspaceName
-      ? ['workspace', options.workspaceName, 'remove', pkg]
+    const wsName = options.workspaceName ? validateWorkspaceName(options.workspaceName) : undefined;
+    const args = wsName
+      ? ['workspace', wsName, 'remove', pkg]
       : ['remove', pkg];
     const env = options.ignoreLifecycleScripts
       ? { ...process.env, YARN_ENABLE_SCRIPTS: 'false' }

@@ -3,7 +3,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fastify, { type FastifyInstance } from 'fastify';
-import fastifyStatic from '@fastify/static';
 import { z } from 'zod';
 import {
   createAIProviderFromConfig,
@@ -127,18 +126,53 @@ export async function createDashboardServer(
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
   const webDistDir = path.resolve(__dirname, '../web');
   if (fs.existsSync(webDistDir)) {
-    await app.register(fastifyStatic, {
-      root: webDistDir,
-      prefix: '/',
-      decorateReply: false,
+    const mimeTypes: Record<string, string> = {
+      '.html': 'text/html; charset=utf-8',
+      '.js': 'application/javascript; charset=utf-8',
+      '.css': 'text/css; charset=utf-8',
+      '.svg': 'image/svg+xml',
+      '.json': 'application/json; charset=utf-8',
+      '.png': 'image/png',
+      '.ico': 'image/x-icon',
+    };
+
+    const sendStaticAsset = (relAssetPath: string, reply: { code: (s: number) => any; header: (k: string, v: string) => any; type: (t: string) => any; send: (b: unknown) => any }) => {
+      try {
+        const cleanRel = relAssetPath.replace(/^\/+/, '') || 'index.html';
+        const safeFile = assertPathInsideRoot(webDistDir, cleanRel);
+        if (!fs.existsSync(safeFile) || !fs.statSync(safeFile).isFile()) {
+          return reply.code(404).send({ error: 'Asset not found.' });
+        }
+        const ext = path.extname(safeFile).toLowerCase();
+        reply.header('X-Content-Type-Options', 'nosniff');
+        return reply
+          .type(mimeTypes[ext] ?? 'application/octet-stream')
+          .send(fs.readFileSync(safeFile));
+      } catch {
+        return reply.code(403).send({ error: 'Invalid asset path.' });
+      }
+    };
+
+    app.get('/', async (_req, reply) => sendStaticAsset('index.html', reply));
+    app.get('/index.html', async (_req, reply) => sendStaticAsset('index.html', reply));
+    app.get('/assets/*', async (req, reply) => {
+      const wildcard = (req.params as { '*': string })['*'] ?? '';
+      return sendStaticAsset(`assets/${wildcard}`, reply);
     });
   }
 
-  const requireToken = (headerToken: unknown): boolean =>
-    typeof headerToken === 'string' && headerToken === sessionToken;
+  const requireToken = (headerToken: unknown): boolean => {
+    if (typeof headerToken !== 'string') return false;
+    const provided = Buffer.from(headerToken, 'utf8');
+    const expected = Buffer.from(sessionToken, 'utf8');
+    return (
+      provided.length === expected.length &&
+      crypto.timingSafeEqual(provided, expected)
+    );
+  };
 
   const isLoopbackHost = (rawHost: unknown): boolean => {
-    if (typeof rawHost !== 'string' || !rawHost.trim()) return true;
+    if (typeof rawHost !== 'string' || !rawHost.trim()) return false;
     const hostOnly = rawHost
       .trim()
       .toLowerCase()
