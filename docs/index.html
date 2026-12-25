@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuditGuard (npm) — Dependency Audit, Health Scoring &amp; AST Migration CLI</title>
+  <meta name="description" content="Install auditguard npm CLI (npx auditguard@latest scan --open) for intelligent JavaScript &amp; TypeScript dependency auditing, OSV/GHSA CVE reachability via TypeScript AST, 10-dimension health scoring, safe AST codemods, and one-command rollback." />
+  <meta name="keywords" content="auditguard, auditguard npm, npx auditguard, auditguard cli, depguard, dependency audit, npm audit alternative, osv vulnerability scanner, typescript ast codemod, automated package migration" />
+  <meta name="author" content="Prabhanjan" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://prabhanjansp.github.io/auditguard/" />
+  <!-- Google Search Console: replace content below with your verification token if using HTML tag method -->
+  <!-- <meta name="google-site-verification" content="PASTE_YOUR_VERIFICATION_TOKEN_HERE" /> -->
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="AuditGuard (npm) — Intelligent JS/TS Dependency Audit &amp; Migration CLI" />
+  <meta property="og:description" content="AuditGuard CLI (npx auditguard@latest scan --open): multi-PM detection, OSV/GHSA/deps.dev security &amp; provenance checks, TypeScript AST reachability, interactive dashboard, and rollback." />
+  <meta property="og:url" content="https://prabhanjansp.github.io/auditguard/" />
+
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="AuditGuard (npm CLI) — Dependency Audit &amp; Safe Migration" />
+  <meta name="twitter:description" content="Run npx auditguard@latest scan --open for AST reachability, 10-dimension health scoring, and validated dependency upgrades." />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "AuditGuard",
+    "alternateName": ["auditguard npm", "auditguard cli", "DepGuard AI"],
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "macOS, Linux, Windows",
+    "softwareRequirements": "Node.js >= 22.0.0",
+    "url": "https://prabhanjansp.github.io/auditguard/",
+    "downloadUrl": "https://www.npmjs.com/package/auditguard",
+    "installUrl": "https://www.npmjs.com/package/auditguard",
+    "sameAs": [
+      "https://www.npmjs.com/package/auditguard",
+      "https://github.com/prabhanjansp/auditguard"
+    ],
+    "license": "https://opensource.org/licenses/MIT",
+    "author": {
+      "@type": "Person",
+      "name": "Prabhanjan",
+      "url": "https://github.com/prabhanjansp"
+    },
+    "description": "Intelligent dependency auditing, 10-dimension ecosystem health scoring, TypeScript Compiler API AST reachability, and automated migration CLI for npm, pnpm, Yarn, and Bun."
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111a2e;
+      --surface-alt: #16223b;
+      --border: #233354;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-strong: #0ea5e9;
+      --green: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 960px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      font-size: 0.8rem; font-weight: 600; padding: 0.25rem 0.7rem;
+      border-radius: 999px; background: var(--surface-alt); border: 1px solid var(--border); color: var(--text);
+    }
+    h1 { font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.15; margin: 0.25rem 0 0.75rem; color: #f8fafc; }
+    .lead { font-size: 1.125rem; color: var(--muted); max-width: 760px; margin: 0 0 1.5rem; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-bottom: 2rem; }
+    .btn {
+      display: inline-block; padding: 0.7rem 1.2rem; border-radius: 8px;
+      font-weight: 600; font-size: 0.95rem; border: 1px solid var(--border);
+    }
+    .btn-primary { background: var(--accent-strong); color: #082f49; border-color: var(--accent); }
+    .btn-primary:hover { background: var(--accent); text-decoration: none; }
+    .btn-secondary { background: var(--surface); color: var(--text); }
+    .cmd-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      background: #060a14; border: 1px solid var(--border); border-radius: 10px;
+      padding: 0.95rem 1.15rem; margin-bottom: 2rem; overflow-x: auto;
+    }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .cmd-box code { color: #7dd3fc; font-size: 0.98rem; white-space: nowrap; }
+    .copy-btn {
+      background: var(--surface-alt); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 0.4rem 0.75rem; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--accent); }
+    .principle {
+      background: rgba(16, 185, 129, 0.08); border-left: 4px solid var(--green);
+      padding: 0.9rem 1.1rem; border-radius: 6px; margin-bottom: 2.5rem; color: #d1fae5;
+    }
+    h2 { font-size: 1.45rem; margin: 2.5rem 0 1rem; color: #f8fafc; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.2rem;
+    }
+    .card h3 { margin: 0 0 0.45rem; font-size: 1.05rem; color: #f8fafc; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.93rem; }
+    pre.block {
+      background: #060a14; border: 1px solid var(--border); border-radius: 10px;
+      padding: 1rem 1.15rem; overflow-x: auto; font-size: 0.9rem; color: #cbd5e1;
+    }
+    footer {
+      margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);
+      color: var(--muted); font-size: 0.9rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="badge-row">
+      <span class="pill">npm Package: auditguard</span>
+      <span class="pill">Node.js &gt;= 22.0.0</span>
+      <span class="pill">MIT License</span>
+      <span class="pill">0 Runtime CVEs</span>
+    </div>
+
+    <h1>AuditGuard (<code>auditguard</code> npm CLI)</h1>
+    <p class="lead">
+      Intelligent dependency auditing, 10-dimension ecosystem health scoring, TypeScript Compiler API AST reachability, and automated package migration CLI for JavaScript and TypeScript repositories.
+    </p>
+
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://www.npmjs.com/package/auditguard" rel="noopener noreferrer">View auditguard on npm</a>
+      <a class="btn btn-secondary" href="https://github.com/prabhanjansp/auditguard" rel="noopener noreferrer">View Source on GitHub</a>
+    </div>
+
+    <div class="cmd-box">
+      <code id="install-cmd">npx auditguard@latest scan --open</code>
+      <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText('npx auditguard@latest scan --open'); this.textContent='Copied!'; setTimeout(() => this.textContent='Copy', 1500);">Copy</button>
+    </div>
+
+    <div class="principle">
+      <strong>Core Engineering Principle:</strong> Never confuse an <em>available</em> upgrade with a <em>safe</em> upgrade. AuditGuard validates dependency graphs, AST code reachability, peer/framework compatibility, frozen lockfiles, and project tests before any migration is declared successful — with one-command rollback if validation fails.
+    </div>
+
+    <h2>Why Use <code>auditguard</code> CLI Instead of Just <code>npm audit</code>?</h2>
+    <div class="grid">
+      <article class="card">
+        <h3>Multi-PM &amp; Monorepo Aware</h3>
+        <p>Automatically detects npm, pnpm, Yarn Classic, Yarn Berry, and Bun (plus <code>npx</code>, <code>pnpm dlx</code>, <code>yarn dlx</code>, and <code>bunx</code>). Refuses to guess on conflicting lockfiles.</p>
+      </article>
+      <article class="card">
+        <h3>Multi-Feed Security Intelligence</h3>
+        <p>Correlates OSV.dev (<code>querybatch</code>), GitHub Advisories (GHSA), npm SLSA provenance &amp; lifecycle hooks, deps.dev, and local PM audits with deterministic CVSS scoring.</p>
+      </article>
+      <article class="card">
+        <h3>TypeScript AST Reachability</h3>
+        <p>Inspects ESM, CommonJS, dynamic/lazy <code>import()</code>, JSX, CSS imports, scripts, and inline configs so you know whether a vulnerable dependency is actually used.</p>
+      </article>
+      <article class="card">
+        <h3>10-Dimension Honest Health Scoring</h3>
+        <p>Scores Security, Maintenance, Deprecation, Freshness, Compatibility, Adoption, License Risk, Docs, Repo Health, and Stability — keeping missing telemetry marked <code>Unknown</code>.</p>
+      </article>
+      <article class="card">
+        <h3>Zero-Key Core + Optional AI</h3>
+        <p>Runs 100% locally via <code>local-fallback</code> with no API keys, or optionally plugs into Groq, OpenAI, Anthropic, Gemini, or Ollama/OpenAI-compatible endpoints.</p>
+      </article>
+      <article class="card">
+        <h3>Interactive Dashboard &amp; Rollback</h3>
+        <p>Launches a CSRF-protected local React dashboard (<code>127.0.0.1</code>) with multi-select severity filters, dry-run AST codemod diffs, <code>--ignore-scripts</code> installs, and instant rollback.</p>
+      </article>
+    </div>
+
+    <h2>Quick Installation (<code>npx auditguard</code>)</h2>
+    <pre class="block"># Zero-install run (recommended)
+npx auditguard@latest scan --open
+
+# Alternative ephemeral runners
+pnpm dlx auditguard@latest scan --open
+yarn dlx auditguard@latest scan --open
+bunx auditguard@latest scan --open
+
+# Global CLI installation
+npm install -g auditguard
+auditguard scan --open
+
+# Project devDependency
+npm install -D auditguard</pre>
+
+    <h2>Links &amp; Resources</h2>
+    <ul>
+      <li><strong>npm Registry Package:</strong> <a href="https://www.npmjs.com/package/auditguard" rel="noopener noreferrer">https://www.npmjs.com/package/auditguard</a></li>
+      <li><strong>GitHub Repository &amp; Docs:</strong> <a href="https://github.com/prabhanjansp/auditguard" rel="noopener noreferrer">https://github.com/prabhanjansp/auditguard</a></li>
+      <li><strong>Report Issues:</strong> <a href="https://github.com/prabhanjansp/auditguard/issues" rel="noopener noreferrer">https://github.com/prabhanjansp/auditguard/issues</a></li>
+    </ul>
+
+    <footer>
+      <span>Built by <a href="https://github.com/prabhanjansp" rel="noopener noreferrer">Prabhanjan</a> · Released under the MIT License</span>
+      <span>Aliases: <code>auditguard</code> / <code>depguard</code></span>
+    </footer>
+  </main>
+</body>
+</html>

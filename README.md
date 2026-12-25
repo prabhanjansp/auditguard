@@ -6,7 +6,7 @@
 
 **Intelligent Dependency Audit, Package Ecosystem Health & Automated AST Migration CLI for JavaScript and TypeScript.**
 
-**npm Package:** https://www.npmjs.com/package/auditguard · **GitHub:** https://github.com/prabhanjansp/auditguard
+**npm Package:** https://www.npmjs.com/package/auditguard · **GitHub:** https://github.com/prabhanjansp/auditguard · **Project Site:** https://prabhanjansp.github.io/auditguard/
 
 > **Core Engineering Principle:** Never confuse an *available* upgrade with a *safe* upgrade. AuditGuard validates dependency graphs, AST source usage, peer/framework constraints, frozen lockfiles, and project tests before any migration is declared successful—with instant one-command rollback if anything breaks.
 
