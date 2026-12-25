@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AuditGuard (npm) — Dependency Audit, Health Scoring &amp; AST Migration CLI</title>
-  <meta name="description" content="Install auditguard npm CLI (npx auditguard@latest scan --open) for intelligent JavaScript &amp; TypeScript dependency auditing, OSV/GHSA CVE reachability via TypeScript AST, 10-dimension health scoring, safe AST codemods, and one-command rollback." />
-  <meta name="keywords" content="auditguard, auditguard npm, npx auditguard, auditguard cli, depguard, dependency audit, npm audit alternative, osv vulnerability scanner, typescript ast codemod, automated package migration" />
+  <title>AuditGuard (auditguard npm CLI) — Dependency Audit, Health Scoring &amp; Safe AST Migration</title>
+  <meta name="description" content="AuditGuard (npx auditguard@latest scan --open) is an open-source JavaScript &amp; TypeScript dependency audit CLI, 10-dimension health scorer, TypeScript AST reachability analyzer, and safe migration dashboard with one-command rollback." />
+  <meta name="keywords" content="auditguard, auditguard npm, npx auditguard, auditguard cli, depguard, dependency audit, npm audit alternative, osv vulnerability scanner, ghsa advisories, typescript ast codemod, package migration, monorepo dependency audit" />
   <meta name="author" content="Prabhanjan" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://prabhanjansp.github.io/auditguard/" />
+  <meta name="google-site-verification" content="-_GtLhjNiY_bzzG8SvYVmSC4m1TnAEopNUaYFkMQhug" />
   <!-- Google Search Console: replace content below with your verification token if using HTML tag method -->
   <!-- <meta name="google-site-verification" content="PASTE_YOUR_VERIFICATION_TOKEN_HERE" /> -->
 
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="AuditGuard (npm) — Intelligent JS/TS Dependency Audit &amp; Migration CLI" />
-  <meta property="og:description" content="AuditGuard CLI (npx auditguard@latest scan --open): multi-PM detection, OSV/GHSA/deps.dev security &amp; provenance checks, TypeScript AST reachability, interactive dashboard, and rollback." />
+  <meta property="og:title" content="AuditGuard (auditguard npm) — Dependency Audit &amp; AST Migration CLI" />
+  <meta property="og:description" content="Run npx auditguard@latest scan --open for multi-PM detection, OSV/GHSA/deps.dev security &amp; provenance checks, TypeScript AST reachability, dry-run codemod diffs, and validated rollback." />
   <meta property="og:url" content="https://prabhanjansp.github.io/auditguard/" />
 
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="AuditGuard (npm CLI) — Dependency Audit &amp; Safe Migration" />
-  <meta name="twitter:description" content="Run npx auditguard@latest scan --open for AST reachability, 10-dimension health scoring, and validated dependency upgrades." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="AuditGuard (auditguard npm CLI) — Safe JS/TS Dependency Upgrades" />
+  <meta name="twitter:description" content="Never confuse an available upgrade with a safe upgrade. AST reachability, 10-dimension health scoring, frozen-lockfile verification, and rollback." />
 
   <script type="application/ld+json">
   {
@@ -30,9 +31,11 @@
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "macOS, Linux, Windows",
     "softwareRequirements": "Node.js >= 22.0.0",
+    "softwareVersion": "0.1.6",
     "url": "https://prabhanjansp.github.io/auditguard/",
     "downloadUrl": "https://www.npmjs.com/package/auditguard",
     "installUrl": "https://www.npmjs.com/package/auditguard",
+    "codeRepository": "https://github.com/prabhanjansp/auditguard",
     "sameAs": [
       "https://www.npmjs.com/package/auditguard",
       "https://github.com/prabhanjansp/auditguard"
@@ -43,165 +46,715 @@
       "name": "Prabhanjan",
       "url": "https://github.com/prabhanjansp"
     },
-    "description": "Intelligent dependency auditing, 10-dimension ecosystem health scoring, TypeScript Compiler API AST reachability, and automated migration CLI for npm, pnpm, Yarn, and Bun."
+    "description": "Intelligent dependency auditing, 10-dimension ecosystem health scoring, TypeScript Compiler API AST reachability analysis, and automated package migration CLI for npm, pnpm, Yarn, and Bun."
   }
   </script>
 
   <style>
     :root {
-      --bg: #0b1120;
-      --surface: #111a2e;
-      --surface-alt: #16223b;
-      --border: #233354;
-      --text: #e2e8f0;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-strong: #0ea5e9;
-      --green: #10b981;
+      --bg: #090b0f;
+      --bg-elev: #11151d;
+      --bg-card: #151a24;
+      --bg-code: #06080c;
+      --border: #252c3b;
+      --border-strong: #343e52;
+      --text: #edf2f7;
+      --text-muted: #9aa5b8;
+      --accent: #10b981;
+      --accent-bright: #34d399;
+      --accent-soft: rgba(16, 185, 129, 0.12);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.12);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.12);
+      --violet: #a78bfa;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    html[data-theme="light"] {
+      --bg: #faf9f6;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-code: #14171f;
+      --border: #e5e2dc;
+      --border-strong: #cfc9be;
+      --text: #14171f;
+      --text-muted: #525866;
+      --accent: #059669;
+      --accent-bright: #047857;
+      --accent-soft: rgba(5, 150, 105, 0.1);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.1);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.1);
+      --violet: #6d28d9;
+      --shadow: 0 14px 36px rgba(20, 23, 31, 0.08);
     }
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, system-ui, sans-serif;
+      background:
+        radial-gradient(900px 420px at 15% -5%, rgba(16, 185, 129, 0.12), transparent 60%),
+        radial-gradient(750px 380px at 88% 0%, rgba(245, 158, 11, 0.09), transparent 55%),
+        var(--bg);
       color: var(--text);
       line-height: 1.65;
     }
-    a { color: var(--accent); text-decoration: none; }
+    a { color: var(--accent-bright); text-decoration: none; }
     a:hover { text-decoration: underline; }
-    .container { max-width: 960px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
-    .badge-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 0.4rem;
-      font-size: 0.8rem; font-weight: 600; padding: 0.25rem 0.7rem;
-      border-radius: 999px; background: var(--surface-alt); border: 1px solid var(--border); color: var(--text);
-    }
-    h1 { font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.15; margin: 0.25rem 0 0.75rem; color: #f8fafc; }
-    .lead { font-size: 1.125rem; color: var(--muted); max-width: 760px; margin: 0 0 1.5rem; }
-    .cta-row { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-bottom: 2rem; }
-    .btn {
-      display: inline-block; padding: 0.7rem 1.2rem; border-radius: 8px;
-      font-weight: 600; font-size: 0.95rem; border: 1px solid var(--border);
-    }
-    .btn-primary { background: var(--accent-strong); color: #082f49; border-color: var(--accent); }
-    .btn-primary:hover { background: var(--accent); text-decoration: none; }
-    .btn-secondary { background: var(--surface); color: var(--text); }
-    .cmd-box {
-      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-      background: #060a14; border: 1px solid var(--border); border-radius: 10px;
-      padding: 0.95rem 1.15rem; margin-bottom: 2rem; overflow-x: auto;
-    }
     code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-    .cmd-box code { color: #7dd3fc; font-size: 0.98rem; white-space: nowrap; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 1.25rem; }
+
+    /* Sticky Navbar */
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      backdrop-filter: blur(12px);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      min-height: 64px; flex-wrap: wrap; padding: 0.5rem 0;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 0.65rem;
+      font-weight: 800; font-size: 1.05rem; color: var(--text); letter-spacing: -0.01em;
+    }
+    .brand:hover { text-decoration: none; }
+    .version-tag {
+      font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.5rem;
+      border-radius: 999px; background: var(--accent-soft); color: var(--accent-bright);
+      border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+    .nav-links { display: flex; align-items: center; gap: 1.15rem; flex-wrap: wrap; font-size: 0.9rem; }
+    .nav-links a { color: var(--text-muted); font-weight: 500; }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+    .nav-actions { display: flex; align-items: center; gap: 0.55rem; }
+    .icon-btn {
+      background: var(--bg-card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.42rem 0.75rem; font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem;
+    }
+    .icon-btn:hover { border-color: var(--accent); text-decoration: none; }
+
+    /* Hero */
+    .hero { padding: 3.5rem 0 2.5rem; }
+    .hero-grid {
+      display: grid; grid-template-columns: 1.12fr 0.98fr; gap: 2rem; align-items: start;
+    }
+    @media (max-width: 920px) { .hero-grid { grid-template-columns: 1fr; } }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      font-size: 0.78rem; font-weight: 600; padding: 0.28rem 0.7rem;
+      border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-muted);
+    }
+    .pill.emerald { color: var(--accent-bright); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+    .pill.amber { color: var(--amber); background: var(--amber-soft); border-color: color-mix(in srgb, var(--amber) 30%, transparent); }
+    h1 {
+      font-size: clamp(2rem, 4.1vw, 3rem); line-height: 1.12; margin: 0 0 0.9rem;
+      letter-spacing: -0.025em;
+    }
+    .lead { font-size: 1.08rem; color: var(--text-muted); margin: 0 0 1.4rem; }
+
+    /* Package Manager Runner Switcher */
+    .runner-box {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; margin-bottom: 1.25rem; box-shadow: var(--shadow);
+    }
+    .runner-tabs {
+      display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.5rem 0.6rem;
+      background: var(--bg-elev); border-bottom: 1px solid var(--border);
+    }
+    .runner-tab {
+      background: transparent; color: var(--text-muted); border: 1px solid transparent;
+      border-radius: 6px; padding: 0.3rem 0.65rem; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .runner-tab.active {
+      background: var(--accent-soft); color: var(--accent-bright);
+      border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+    .cmd-line {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+      padding: 0.9rem 1rem; background: var(--bg-code); color: #6ee7b7; overflow-x: auto;
+    }
+    .cmd-line code { font-size: 0.95rem; white-space: nowrap; }
     .copy-btn {
-      background: var(--surface-alt); color: var(--text); border: 1px solid var(--border);
-      border-radius: 6px; padding: 0.4rem 0.75rem; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+      background: #1a2230; color: #e2e8f0; border: 1px solid #303a4f;
+      border-radius: 6px; padding: 0.35rem 0.7rem; font-size: 0.78rem; font-weight: 600; cursor: pointer; flex-shrink: 0;
     }
     .copy-btn:hover { border-color: var(--accent); }
+
+    .cta-row { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.4rem; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      padding: 0.72rem 1.2rem; border-radius: 9px; font-weight: 700; font-size: 0.92rem;
+      border: 1px solid var(--border); transition: transform 0.12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); text-decoration: none; }
+    .btn-primary { background: var(--accent); color: #042f2e; border-color: var(--accent-bright); }
+    .btn-secondary { background: var(--bg-card); color: var(--text); }
+
     .principle {
-      background: rgba(16, 185, 129, 0.08); border-left: 4px solid var(--green);
-      padding: 0.9rem 1.1rem; border-radius: 6px; margin-bottom: 2.5rem; color: #d1fae5;
+      border-left: 3px solid var(--amber); background: var(--amber-soft);
+      padding: 0.85rem 1rem; border-radius: 0 8px 8px 0; font-size: 0.92rem; color: var(--text);
     }
-    h2 { font-size: 1.45rem; margin: 2.5rem 0 1rem; color: #f8fafc; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+
+    /* Interactive Demo Widget */
+    .terminal-card {
+      background: var(--bg-code); border: 1px solid var(--border-strong);
+      border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); color: #e2e8f0;
+    }
+    .term-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.65rem 1rem; background: #10141d; border-bottom: 1px solid #222938; font-size: 0.78rem; color: #94a3b8;
+    }
+    .dots { display: flex; gap: 0.4rem; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .term-body { padding: 1rem 1.1rem; font-size: 0.82rem; line-height: 1.55; }
+    .term-line { margin: 0.15rem 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .t-ok { color: #34d399; }
+    .t-warn { color: #fbbf24; }
+    .t-crit { color: #fb7185; }
+    .t-dim { color: #94a3b8; }
+
+    .planner-widget {
+      margin-top: 1rem; background: #0f141e; border: 1px solid #242d3f; border-radius: 10px; padding: 0.95rem;
+    }
+    .planner-title { font-size: 0.86rem; font-weight: 700; margin: 0 0 0.25rem; color: #f8fafc; }
+    .planner-sub { font-size: 0.76rem; color: #94a3b8; margin: 0 0 0.75rem; }
+    .check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.75rem; }
+    .check-card {
+      display: flex; align-items: center; gap: 0.45rem;
+      padding: 0.48rem 0.6rem; border-radius: 8px; background: #171d2b;
+      border: 1px solid #2a3449; font-size: 0.78rem; color: #e2e8f0; cursor: pointer; user-select: none;
+    }
+    .check-card.checked { border-color: var(--accent); background: rgba(16, 185, 129, 0.14); }
+    .check-card input { accent-color: var(--accent); margin: 0; }
+    .stats-mini {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem; text-align: center;
+      background: #0a0d14; border: 1px solid #1f2737; border-radius: 8px; padding: 0.55rem; margin-bottom: 0.65rem;
+    }
+    .stats-mini strong { display: block; font-size: 1rem; color: #34d399; }
+    .stats-mini span { font-size: 0.7rem; color: #94a3b8; }
+    .generated-cli {
+      font-family: ui-monospace, monospace; font-size: 0.74rem; color: #fbbf24;
+      background: #080b10; padding: 0.45rem 0.6rem; border-radius: 6px; border: 1px solid #1f2737;
+      overflow-x: auto; white-space: nowrap;
+    }
+
+    /* Sections */
+    section { padding: 2.75rem 0; border-top: 1px solid var(--border); }
+    .sec-kicker {
+      font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--accent-bright); margin-bottom: 0.35rem;
+    }
+    h2 { font-size: clamp(1.45rem, 2.6vw, 1.95rem); margin: 0 0 0.6rem; letter-spacing: -0.02em; }
+    .sec-desc { color: var(--text-muted); max-width: 720px; margin: 0 0 1.65rem; }
+
+    /* Cards & Grids */
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.1rem; }
     .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.2rem;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.2rem;
     }
-    .card h3 { margin: 0 0 0.45rem; font-size: 1.05rem; color: #f8fafc; }
-    .card p { margin: 0; color: var(--muted); font-size: 0.93rem; }
-    pre.block {
-      background: #060a14; border: 1px solid var(--border); border-radius: 10px;
-      padding: 1rem 1.15rem; overflow-x: auto; font-size: 0.9rem; color: #cbd5e1;
+    .card h3 { margin: 0 0 0.45rem; font-size: 1.04rem; display: flex; align-items: center; gap: 0.45rem; }
+    .card p { margin: 0; color: var(--text-muted); font-size: 0.92rem; }
+    .tag-chip {
+      display: inline-block; margin-top: 0.7rem; font-size: 0.74rem; font-weight: 600;
+      padding: 0.18rem 0.55rem; border-radius: 6px; background: var(--accent-soft); color: var(--accent-bright);
     }
+
+    /* Pipeline Steps */
+    .pipeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.8rem; }
+    .step-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem;
+      position: relative;
+    }
+    .step-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 26px; height: 26px; border-radius: 50%; font-size: 0.78rem; font-weight: 800;
+      background: var(--accent-soft); color: var(--accent-bright); margin-bottom: 0.55rem;
+      border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    }
+    .step-card h4 { margin: 0 0 0.3rem; font-size: 0.95rem; }
+    .step-card p { margin: 0; font-size: 0.84rem; color: var(--text-muted); }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 0.8rem 0.95rem; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--bg-elev); font-weight: 700; font-size: 0.83rem; color: var(--text); }
+    tr:last-child td { border-bottom: none; }
+    td code {
+      background: var(--accent-soft); color: var(--accent-bright);
+      padding: 0.12rem 0.38rem; border-radius: 4px; font-size: 0.84em;
+    }
+
+    /* 10 Health Dimensions */
+    .dim-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 0.75rem; }
+    .dim-pill {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 0.75rem 0.9rem;
+    }
+    .dim-pill strong { display: block; font-size: 0.9rem; margin-bottom: 0.2rem; }
+    .dim-pill span { font-size: 0.8rem; color: var(--text-muted); }
+
+    /* FAQ */
+    .faq-list { display: grid; gap: 0.7rem; }
+    details.faq {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1.1rem;
+    }
+    details.faq summary { font-weight: 700; cursor: pointer; font-size: 0.96rem; }
+    details.faq p { margin: 0.65rem 0 0; color: var(--text-muted); font-size: 0.91rem; }
+
     footer {
-      margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);
-      color: var(--muted); font-size: 0.9rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem;
+      border-top: 1px solid var(--border); padding: 2rem 0 3rem;
+      color: var(--text-muted); font-size: 0.88rem;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem;
     }
   </style>
 </head>
 <body>
-  <main class="container">
-    <div class="badge-row">
-      <span class="pill">npm Package: auditguard</span>
-      <span class="pill">Node.js &gt;= 22.0.0</span>
-      <span class="pill">MIT License</span>
-      <span class="pill">0 Runtime CVEs</span>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="#top">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.4 12 22.8C16.6 21.4 20 16.8 20 11.5V5.5L12 2Z" stroke="#10b981" stroke-width="2" fill="rgba(16,185,129,0.14)" />
+          <path d="M9 12L11.2 14.2L15.5 9.8" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        AuditGuard
+        <span class="version-tag">v0.1.6 · npm</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#capabilities">Capabilities</a>
+        <a href="#workflow">Safety Pipeline</a>
+        <a href="#comparison">vs npm audit</a>
+        <a href="#cli">CLI &amp; PMs</a>
+        <a href="#ai-security">AI &amp; Security</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="icon-btn" href="https://www.npmjs.com/package/auditguard" rel="noopener noreferrer">npm</a>
+        <a class="icon-btn" href="https://github.com/prabhanjansp/auditguard" rel="noopener noreferrer">GitHub</a>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle color theme">Light Mode</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="container hero">
+      <div class="hero-grid">
+        <div>
+          <div class="pill-row">
+            <span class="pill emerald">0 Runtime CVEs</span>
+            <span class="pill">Node.js &gt;= 22.0.0</span>
+            <span class="pill amber">TypeScript AST + SQLite</span>
+            <span class="pill">MIT Licensed</span>
+          </div>
+
+          <h1>AuditGuard (<code>auditguard</code> npm CLI): Safe JS &amp; TS Dependency Upgrades</h1>
+          <p class="lead">
+            Beyond shallow CVE lists. AuditGuard detects your exact package manager, correlates OSV.dev, GitHub Advisories, deps.dev, and npm provenance, traces real TypeScript AST usage reachability, previews dry-run codemod diffs, validates project tests, and supports instant rollback.
+          </p>
+
+          <div class="runner-box">
+            <div class="runner-tabs" role="tablist" aria-label="Install method">
+              <button class="runner-tab active" type="button" data-cmd="npx auditguard@latest scan --open">npx</button>
+              <button class="runner-tab" type="button" data-cmd="pnpm dlx auditguard@latest scan --open">pnpm dlx</button>
+              <button class="runner-tab" type="button" data-cmd="yarn dlx auditguard@latest scan --open">yarn dlx</button>
+              <button class="runner-tab" type="button" data-cmd="bunx auditguard@latest scan --open">bunx</button>
+              <button class="runner-tab" type="button" data-cmd="npm install -g auditguard && auditguard scan --open">global</button>
+              <button class="runner-tab" type="button" data-cmd="npm install -D auditguard && npx auditguard scan">devDep</button>
+            </div>
+            <div class="cmd-line">
+              <code id="hero-cmd">npx auditguard@latest scan --open</code>
+              <button class="copy-btn" id="hero-copy" type="button">Copy</button>
+            </div>
+          </div>
+
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://www.npmjs.com/package/auditguard" rel="noopener noreferrer">Install from npm Registry</a>
+            <a class="btn btn-secondary" href="https://github.com/prabhanjansp/auditguard" rel="noopener noreferrer">Inspect Source on GitHub</a>
+          </div>
+
+          <div class="principle">
+            <strong>Core Engineering Principle:</strong> Never confuse an <em>available</em> upgrade with a <em>safe</em> upgrade. An upgrade counts as successful only after deterministic resolution, compatibility checks, AST migration review, frozen-lockfile verification, and configured tests pass.
+          </div>
+        </div>
+
+        <aside class="terminal-card" aria-label="Interactive AuditGuard Scan and Upgrade Selection Preview">
+          <div class="term-head">
+            <div class="dots">
+              <span class="dot" style="background:#fb7185"></span>
+              <span class="dot" style="background:#fbbf24"></span>
+              <span class="dot" style="background:#34d399"></span>
+            </div>
+            <span>auditguard scan --open · interactive preview</span>
+          </div>
+          <div class="term-body">
+            <div class="term-line t-dim">$ npx auditguard@latest scan --open</div>
+            <div class="term-line t-ok">[pm-detection] Detected pnpm (pnpm-lock.yaml + pnpm-workspace.yaml)</div>
+            <div class="term-line t-dim">[ast-analysis] Scanned ESM / CJS / dynamic import() / JSX / CSS / scripts</div>
+            <div class="term-line t-warn">[intelligence] OSV.dev + GHSA + npm provenance + deps.dev cached in SQLite</div>
+            <div class="term-line t-crit">[Critical] lodash@4.17.20 -&gt; 4.17.21 (reachable in src/utils.ts)</div>
+            <div class="term-line t-warn">[NonSecurity] react-beautiful-dnd@13.1.1 -&gt; @hello-pangea/dnd (AST codemod ready)</div>
+            <div class="term-line t-ok">[dashboard] Loopback UI ready at http://127.0.0.1:4848 (CSRF protected)</div>
+
+            <div class="planner-widget">
+              <p class="planner-title">Review and select dependency upgrades (Interactive Preview)</p>
+              <p class="planner-sub">Multi-select checkbox cards compute a deduplicated union:</p>
+              <div class="check-grid">
+                <label class="check-card checked"><input type="checkbox" value="critical" checked /> Only Critical (1)</label>
+                <label class="check-card"><input type="checkbox" value="high" /> Only High (1)</label>
+                <label class="check-card"><input type="checkbox" value="medium-low" /> Medium + Low (2)</label>
+                <label class="check-card"><input type="checkbox" value="all" /> All Eligible (4)</label>
+              </div>
+              <div class="stats-mini">
+                <div><strong id="sim-affected">1</strong><span>Packages affected</span></div>
+                <div><strong id="sim-sec">1</strong><span>Security fixes</span></div>
+                <div><strong id="sim-code">0</strong><span>AST code changes</span></div>
+              </div>
+              <div class="generated-cli" id="sim-cli">auditguard upgrade --severity critical --dry-run</div>
+            </div>
+          </div>
+        </aside>
+      </div>
     </div>
 
-    <h1>AuditGuard (<code>auditguard</code> npm CLI)</h1>
-    <p class="lead">
-      Intelligent dependency auditing, 10-dimension ecosystem health scoring, TypeScript Compiler API AST reachability, and automated package migration CLI for JavaScript and TypeScript repositories.
-    </p>
+    <section id="capabilities">
+      <div class="container">
+        <div class="sec-kicker">Architecture &amp; Intelligence</div>
+        <h2>Built for Real JavaScript &amp; TypeScript Repositories</h2>
+        <p class="sec-desc">
+          AuditGuard combines deterministic package intelligence, AST reachability, and developer-controlled migration workflows across single repositories and multi-package monorepos.
+        </p>
 
-    <div class="cta-row">
-      <a class="btn btn-primary" href="https://www.npmjs.com/package/auditguard" rel="noopener noreferrer">View auditguard on npm</a>
-      <a class="btn btn-secondary" href="https://github.com/prabhanjansp/auditguard" rel="noopener noreferrer">View Source on GitHub</a>
-    </div>
+        <div class="grid-3">
+          <article class="card">
+            <h3>1. Package Manager Preservation</h3>
+            <p>Auto-detects <code>npm</code>, <code>pnpm</code>, Yarn Classic, Yarn Berry, and Bun via <code>packageManager</code>, lockfiles, and workspace configs. Halts cleanly on conflicting lockfiles instead of guessing or creating a second lockfile.</p>
+            <span class="tag-chip">Zero lockfile corruption</span>
+          </article>
+          <article class="card">
+            <h3>2. Multi-Feed Security + Provenance</h3>
+            <p>Queries OSV.dev (<code>querybatch</code>), GitHub Advisories (<code>GHSA</code>), npm Registry SLSA <code>dist.attestations</code> &amp; install lifecycle hooks, deps.dev, and local PM audits using deterministic CVSS v3.1 scoring.</p>
+            <span class="tag-chip">Strict non-AI severity</span>
+          </article>
+          <article class="card">
+            <h3>3. TypeScript AST Reachability</h3>
+            <p>Parses <code>.js</code>, <code>.jsx</code>, <code>.ts</code>, <code>.tsx</code>, <code>.mjs</code>, and <code>.cjs</code> via the TypeScript Compiler API for ESM, <code>import type</code>, CommonJS, <code>React.lazy</code>, JSX + member tags (<code>&lt;Pkg.Tag /&gt;</code>), CSS, and scripts.</p>
+            <span class="tag-chip">Know what is truly imported</span>
+          </article>
+          <article class="card">
+            <h3>4. Honest Health &amp; Separation</h3>
+            <p>Outdated, deprecated, or archived packages with zero CVEs appear under Maintenance &amp; Non-Security Findings — never inflated into Critical security alerts. Zero-CVE packages carry explicit safety caveats.</p>
+            <span class="tag-chip">Unknown stays Unknown</span>
+          </article>
+          <article class="card">
+            <h3>5. Curated AST Codemods &amp; Alternatives</h3>
+            <p>Evaluates 10+ alternative criteria and generates AST-based code diffs for curated replacements (<code>react-beautiful-dnd</code> → <code>@hello-pangea/dnd</code>, <code>faker</code> → <code>@faker-js/faker</code>, <code>node-sass</code> → <code>sass</code>, <code>moment</code> → <code>dayjs</code>).</p>
+            <span class="tag-chip">Sensitive-file approval gates</span>
+          </article>
+          <article class="card">
+            <h3>6. Standalone HTML + Live UI</h3>
+            <p>Generates an XSS-safe standalone report under <code>depguard-reports/</code> and launches a loopback Fastify + React Tailwind dashboard (<code>127.0.0.1</code>) for live diffs, validation logs, and rollback.</p>
+            <span class="tag-chip">XSS &amp; CSRF hardened</span>
+          </article>
+        </div>
+      </div>
+    </section>
 
-    <div class="cmd-box">
-      <code id="install-cmd">npx auditguard@latest scan --open</code>
-      <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText('npx auditguard@latest scan --open'); this.textContent='Copied!'; setTimeout(() => this.textContent='Copy', 1500);">Copy</button>
-    </div>
+    <section id="workflow">
+      <div class="container">
+        <div class="sec-kicker">Execution Lifecycle</div>
+        <h2>6-Step Verified Migration &amp; Rollback Pipeline</h2>
+        <p class="sec-desc">
+          Nothing modifies your repository until you review dry-run changes and approve execution.
+        </p>
 
-    <div class="principle">
-      <strong>Core Engineering Principle:</strong> Never confuse an <em>available</em> upgrade with a <em>safe</em> upgrade. AuditGuard validates dependency graphs, AST code reachability, peer/framework compatibility, frozen lockfiles, and project tests before any migration is declared successful — with one-command rollback if validation fails.
-    </div>
+        <div class="pipeline">
+          <div class="step-card">
+            <span class="step-num">1</span>
+            <h4>Detect &amp; Graph</h4>
+            <p>Reconciles <code>package.json</code>, lockfiles, workspaces, and <code>node_modules</code> into shortest chains, duplicates, peer conflicts, and cycles.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">2</span>
+            <h4>Score &amp; Advise</h4>
+            <p>Checks React, React Native, Vite, Next.js, TypeScript, and Node <code>engines</code> compatibility before recommending a target version.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">3</span>
+            <h4>Multi-Select Review</h4>
+            <p>Pick any combination of Critical, High, Medium+Low, or All cards and inspect unified AST diffs &amp; sensitive file flags.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">4</span>
+            <h4>Checkpoint Backup</h4>
+            <p>Saves original manifests, lockfile, Git status, and target source files into <code>.depguard-backups/&lt;id&gt;/</code>.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">5</span>
+            <h4>Safe Apply &amp; Lock</h4>
+            <p>Runs allowlisted PM commands (<code>shell: false</code>, <code>--ignore-scripts</code>), patches AST imports, and runs frozen-lockfile checks.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">6</span>
+            <h4>Validate or Rollback</h4>
+            <p>Executes repo <code>typecheck</code>, <code>lint</code>, <code>test</code>, <code>build</code> + post-audit. Failed checks never mark Successful and allow instant <code>auditguard rollback</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
 
-    <h2>Why Use <code>auditguard</code> CLI Instead of Just <code>npm audit</code>?</h2>
-    <div class="grid">
-      <article class="card">
-        <h3>Multi-PM &amp; Monorepo Aware</h3>
-        <p>Automatically detects npm, pnpm, Yarn Classic, Yarn Berry, and Bun (plus <code>npx</code>, <code>pnpm dlx</code>, <code>yarn dlx</code>, and <code>bunx</code>). Refuses to guess on conflicting lockfiles.</p>
-      </article>
-      <article class="card">
-        <h3>Multi-Feed Security Intelligence</h3>
-        <p>Correlates OSV.dev (<code>querybatch</code>), GitHub Advisories (GHSA), npm SLSA provenance &amp; lifecycle hooks, deps.dev, and local PM audits with deterministic CVSS scoring.</p>
-      </article>
-      <article class="card">
-        <h3>TypeScript AST Reachability</h3>
-        <p>Inspects ESM, CommonJS, dynamic/lazy <code>import()</code>, JSX, CSS imports, scripts, and inline configs so you know whether a vulnerable dependency is actually used.</p>
-      </article>
-      <article class="card">
-        <h3>10-Dimension Honest Health Scoring</h3>
-        <p>Scores Security, Maintenance, Deprecation, Freshness, Compatibility, Adoption, License Risk, Docs, Repo Health, and Stability — keeping missing telemetry marked <code>Unknown</code>.</p>
-      </article>
-      <article class="card">
-        <h3>Zero-Key Core + Optional AI</h3>
-        <p>Runs 100% locally via <code>local-fallback</code> with no API keys, or optionally plugs into Groq, OpenAI, Anthropic, Gemini, or Ollama/OpenAI-compatible endpoints.</p>
-      </article>
-      <article class="card">
-        <h3>Interactive Dashboard &amp; Rollback</h3>
-        <p>Launches a CSRF-protected local React dashboard (<code>127.0.0.1</code>) with multi-select severity filters, dry-run AST codemod diffs, <code>--ignore-scripts</code> installs, and instant rollback.</p>
-      </article>
-    </div>
+    <section id="health">
+      <div class="container">
+        <div class="sec-kicker">Transparent Telemetry</div>
+        <h2>10-Dimension Package Health Scoring</h2>
+        <p class="sec-desc">
+          AuditGuard calculates overall health (<code>0–100</code> or <code>Unknown</code>) across 10 independent dimensions without hiding missing telemetry or mixing CVEs into maintenance health.
+        </p>
 
-    <h2>Quick Installation (<code>npx auditguard</code>)</h2>
-    <pre class="block"># Zero-install run (recommended)
-npx auditguard@latest scan --open
+        <div class="dim-grid">
+          <div class="dim-pill"><strong>1. Security</strong><span>Deterministic CVSS v3.1 &amp; OSV/GHSA advisories</span></div>
+          <div class="dim-pill"><strong>2. Maintenance</strong><span>Release cadence, repo commits, PR &amp; issue activity</span></div>
+          <div class="dim-pill"><strong>3. Deprecation</strong><span>npm deprecation notices, version warnings &amp; EOL hints</span></div>
+          <div class="dim-pill"><strong>4. Version Freshness</strong><span>Distance between installed, compatible, and latest stable</span></div>
+          <div class="dim-pill"><strong>5. Compatibility</strong><span>Node engines, TypeScript, React, Vite, Next.js &amp; peers</span></div>
+          <div class="dim-pill"><strong>6. Adoption</strong><span>Weekly npm download telemetry &amp; ecosystem usage</span></div>
+          <div class="dim-pill"><strong>7. License Risk</strong><span>Permissive vs copyleft/unlicensed supply-chain checks</span></div>
+          <div class="dim-pill"><strong>8. Documentation</strong><span>README presence, website &amp; migration guide signals</span></div>
+          <div class="dim-pill"><strong>9. Repository Health</strong><span>Archived status, OpenSSF Scorecard (deps.dev) &amp; activity</span></div>
+          <div class="dim-pill"><strong>10. Stability</strong><span>Lockfile integrity, SLSA provenance &amp; install script exposure</span></div>
+        </div>
+      </div>
+    </section>
 
-# Alternative ephemeral runners
-pnpm dlx auditguard@latest scan --open
-yarn dlx auditguard@latest scan --open
-bunx auditguard@latest scan --open
+    <section id="comparison">
+      <div class="container">
+        <div class="sec-kicker">Why AuditGuard</div>
+        <h2>Standard <code>npm audit</code> vs. AuditGuard CLI</h2>
+        <p class="sec-desc">Designed to replace ad-hoc scripts and manual release-note hunting during dependency maintenance.</p>
 
-# Global CLI installation
-npm install -g auditguard
-auditguard scan --open
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th>Standard <code>npm audit</code></th>
+                <th>AuditGuard (<code>auditguard</code> CLI)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Package Managers &amp; Monorepos</td>
+                <td>Single PM only</td>
+                <td>Detects <code>npm</code>, <code>pnpm</code>, Yarn Classic, Yarn Berry, and Bun + workspaces; stops on conflicting lockfiles</td>
+              </tr>
+              <tr>
+                <td>Vulnerability &amp; Ecosystem Feeds</td>
+                <td>Single registry advisory endpoint</td>
+                <td>OSV.dev (<code>querybatch</code>), GitHub Advisories, npm SLSA provenance &amp; scripts, deps.dev, plus local PM audit</td>
+              </tr>
+              <tr>
+                <td>Source Code Reachability</td>
+                <td>None (package tree only)</td>
+                <td>TypeScript Compiler API AST scan across ESM, CJS, dynamic <code>import()</code>, JSX, CSS, scripts &amp; inline configs</td>
+              </tr>
+              <tr>
+                <td>Deprecated &amp; Unmaintained Deps</td>
+                <td>Often unreported unless CVE exists</td>
+                <td>Dedicated deprecation, archived-repo, and maintenance classification + multi-criteria alternative tables</td>
+              </tr>
+              <tr>
+                <td>Upgrades &amp; Recovery</td>
+                <td>Risky <code>--force</code> major bumps</td>
+                <td>Dry-run AST diff review, <code>--ignore-scripts</code>, frozen lockfile check, project test suite, and <code>auditguard rollback</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
 
-# Project devDependency
-npm install -D auditguard</pre>
+    <section id="cli">
+      <div class="container">
+        <div class="sec-kicker">Developer Reference</div>
+        <h2>CLI Commands &amp; Package Manager Adapters</h2>
+        <p class="sec-desc">Both <code>auditguard</code> and <code>depguard</code> binaries are included when installing <code>auditguard</code> from npm.</p>
 
-    <h2>Links &amp; Resources</h2>
-    <ul>
-      <li><strong>npm Registry Package:</strong> <a href="https://www.npmjs.com/package/auditguard" rel="noopener noreferrer">https://www.npmjs.com/package/auditguard</a></li>
-      <li><strong>GitHub Repository &amp; Docs:</strong> <a href="https://github.com/prabhanjansp/auditguard" rel="noopener noreferrer">https://github.com/prabhanjansp/auditguard</a></li>
-      <li><strong>Report Issues:</strong> <a href="https://github.com/prabhanjansp/auditguard/issues" rel="noopener noreferrer">https://github.com/prabhanjansp/auditguard/issues</a></li>
-    </ul>
+        <div class="grid-2">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Command</th><th>Description &amp; Key Flags</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>auditguard init</code></td><td>Generate <code>.depguardrc.json</code> (<code>--yes</code>, <code>--pm</code>, <code>--ai-provider</code>, <code>--ai-model</code>)</td></tr>
+                <tr><td><code>auditguard scan</code></td><td>Scan tree &amp; write HTML/JSON report (<code>--open</code>, <code>--severity</code>, <code>--workspace</code>, <code>--offline</code>, <code>--no-ai</code>, <code>--format json --out</code>)</td></tr>
+                <tr><td><code>auditguard report</code></td><td>Re-open latest or specific saved scan in dashboard (<code>--open</code>, <code>--scan-id</code>)</td></tr>
+                <tr><td><code>auditguard upgrade</code></td><td>Preview or apply approved upgrades (<code>--dry-run</code>, <code>--severity</code>, <code>--packages</code>, <code>--interactive</code>, <code>--yes</code>, <code>--allow-sensitive</code>)</td></tr>
+                <tr><td><code>auditguard history</code></td><td>List recorded scans and migration validation runs (<code>--limit</code>, <code>--json</code>)</td></tr>
+                <tr><td><code>auditguard rollback</code></td><td>Restore backup manifests, lockfile &amp; modified source files (<code>--migration-id</code>, <code>--latest</code>)</td></tr>
+                <tr><td><code>auditguard doctor</code></td><td>Check Node 22+, <code>node:sqlite</code>, config schema, PM binaries, Git status &amp; AI keys</td></tr>
+                <tr><td><code>auditguard config</code></td><td><code>show</code>, <code>validate</code>, <code>get &lt;key&gt;</code>, <code>set &lt;key&gt; &lt;value&gt;</code></td></tr>
+                <tr><td><code>auditguard ai-providers</code></td><td>Inspect supported LLM providers, default models &amp; detected API key env vars</td></tr>
+              </tbody>
+            </table>
+          </div>
 
-    <footer>
-      <span>Built by <a href="https://github.com/prabhanjansp" rel="noopener noreferrer">Prabhanjan</a> · Released under the MIT License</span>
-      <span>Aliases: <code>auditguard</code> / <code>depguard</code></span>
-    </footer>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Package Manager</th><th>Lockfile</th><th>Runner</th><th>Frozen Check</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>npm</strong></td><td><code>package-lock.json</code> / <code>npm-shrinkwrap.json</code></td><td><code>npx</code></td><td><code>npm ci --dry-run --ignore-scripts</code></td></tr>
+                <tr><td><strong>pnpm</strong></td><td><code>pnpm-lock.yaml</code></td><td><code>pnpm dlx</code></td><td><code>pnpm install --frozen-lockfile --ignore-scripts</code></td></tr>
+                <tr><td><strong>Yarn Classic</strong></td><td><code>yarn.lock</code></td><td><code>yarn dlx</code></td><td><code>yarn install --frozen-lockfile --ignore-scripts</code></td></tr>
+                <tr><td><strong>Yarn Berry</strong></td><td><code>yarn.lock</code> + <code>.yarnrc.yml</code></td><td><code>yarn dlx</code></td><td><code>yarn install --immutable</code></td></tr>
+                <tr><td><strong>Bun</strong></td><td><code>bun.lock</code> / <code>bun.lockb</code></td><td><code>bunx</code></td><td><code>bun install --frozen-lockfile --ignore-scripts</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ai-security">
+      <div class="container">
+        <div class="sec-kicker">AI &amp; Hardening</div>
+        <h2>Zero-Key Core, Optional LLMs &amp; Security Controls</h2>
+        <p class="sec-desc">All scanning, CVSS classification, AST analysis, and migrations work locally with no API keys. Optional AI keys enhance natural-language package explanations and release-note breaking-change summaries.</p>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Supported AI Providers</h3>
+            <p style="margin-bottom:0.85rem;">External LLM calls run only on direct/flagged dependencies and cache results in SQLite (<code>.depguard/depguard.db</code>). Source upload stays disabled unless explicitly opted into (<code>allowSourceUpload: true</code>).</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Provider ID</th><th>Default Model</th><th>Env Key</th></tr></thead>
+                <tbody>
+                  <tr><td><code>local-fallback</code></td><td><code>deterministic-rules</code></td><td>None required</td></tr>
+                  <tr><td><code>groq</code></td><td><code>llama-3.3-70b-versatile</code></td><td><code>GROQ_API_KEY</code></td></tr>
+                  <tr><td><code>openai</code></td><td><code>gpt-4o-mini</code></td><td><code>OPENAI_API_KEY</code></td></tr>
+                  <tr><td><code>anthropic</code></td><td><code>claude-3-5-haiku-latest</code></td><td><code>ANTHROPIC_API_KEY</code></td></tr>
+                  <tr><td><code>gemini</code></td><td><code>gemini-2.5-flash</code></td><td><code>GEMINI_API_KEY</code></td></tr>
+                  <tr><td><code>openai-compatible</code></td><td>Ollama / OpenRouter / vLLM</td><td><code>LLM_API_KEY</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Defense-in-Depth Security Architecture</h3>
+            <ul style="margin:0.5rem 0 0; padding-left:1.2rem; color:var(--text-muted); font-size:0.92rem; display:grid; gap:0.5rem;">
+              <li><strong>Zero Known Runtime CVEs:</strong> Uses Zod v4 (<code>&gt;=4.6.7</code>) and native path-guarded static dashboard delivery without <code>@fastify/static</code>/<code>glob</code>.</li>
+              <li><strong>Non-Shell Process Guard:</strong> Runs allowlisted PM commands via <code>execa(..., { shell: false })</code>, passes <code>--ignore-scripts</code>, and blocks leading-<code>-</code> flag injection on package and workspace names.</li>
+              <li><strong>Strict Path Containment:</strong> Enforces <code>assertPathInsideRoot()</code> with symlink resolution on backups, reports, static assets, and <code>--format json --out</code>.</li>
+              <li><strong>Loopback &amp; CSRF Protection:</strong> Rejects missing or non-loopback <code>Host</code>/<code>Origin</code> headers and checks <code>x-depguard-token</code> with <code>crypto.timingSafeEqual</code>.</li>
+              <li><strong>Secret &amp; Env Isolation:</strong> Redacts <code>gsk_</code>, <code>ghp_</code>, <code>npm_</code>, <code>sk-</code>, <code>AIza</code>, Bearer, and basic-auth tokens, and allowlists <code>.env</code> keys (blocking <code>NODE_*</code> / <code>NPM_*</code> / proxy overrides).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="container">
+        <div class="sec-kicker">FAQ</div>
+        <h2>Frequently Asked Questions</h2>
+
+        <div class="faq-list">
+          <details class="faq" open>
+            <summary>Do I need a Groq, OpenAI, Anthropic, or Gemini API key to use AuditGuard?</summary>
+            <p>No. Vulnerability correlation (OSV.dev, GHSA, npm, deps.dev), 10-dimension health scoring, TypeScript AST reachability, standalone HTML reports, the local React dashboard, and automated migrations all run with zero API keys via <code>local-fallback</code>.</p>
+          </details>
+          <details class="faq">
+            <summary>What is the difference between the generated HTML report and <code>--open</code> dashboard?</summary>
+            <p>The saved <code>depguard-reports/dependency-audit-*.html</code> file is intentionally read-only so opening or sharing it cannot mutate a developer's machine. Running <code>npx auditguard@latest scan --open</code> (or <code>auditguard report --open</code>) launches the CSRF-protected local Fastify + React dashboard on <code>127.0.0.1</code> where you can preview diffs, apply migrations, and roll back.</p>
+          </details>
+          <details class="faq">
+            <summary>Does AuditGuard overwrite my existing lockfile format?</summary>
+            <p>No. It detects npm, pnpm, Yarn Classic, Yarn Berry, and Bun explicitly, delegates upgrades to your detected package manager's native adapter, verifies no secondary lockfile was created, and runs frozen/immutable lockfile verification.</p>
+          </details>
+          <details class="faq">
+            <summary>Which Node.js version is required?</summary>
+            <p>Node.js <code>&gt;= 22.0.0</code> is required because AuditGuard uses Node's built-in <code>node:sqlite</code> storage engine with zero native C++ build dependencies.</p>
+          </details>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <footer>
+    <div class="container" style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:1rem; width:100%;">
+      <span><strong>AuditGuard</strong> (<code>auditguard</code> / <code>depguard</code>) · Built by <a href="https://github.com/prabhanjansp" rel="noopener noreferrer">Prabhanjan</a> · MIT License</span>
+      <span>
+        <a href="https://www.npmjs.com/package/auditguard" rel="noopener noreferrer">npm Package</a> ·
+        <a href="https://github.com/prabhanjansp/auditguard" rel="noopener noreferrer">GitHub Repo</a> ·
+        <a href="https://github.com/prabhanjansp/auditguard/issues" rel="noopener noreferrer">Issues</a>
+      </span>
+    </div>
+  </footer>
+
+  <script>
+    // Runner tab switcher
+    const heroCmd = document.getElementById('hero-cmd');
+    const heroCopy = document.getElementById('hero-copy');
+    document.querySelectorAll('.runner-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.runner-tab').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        heroCmd.textContent = tab.getAttribute('data-cmd') || '';
+      });
+    });
+    heroCopy.addEventListener('click', () => {
+      navigator.clipboard?.writeText(heroCmd.textContent || '');
+      heroCopy.textContent = 'Copied!';
+      setTimeout(() => { heroCopy.textContent = 'Copy'; }, 1400);
+    });
+
+    // Interactive Multi-Select Severity Planner demo
+    const packages = [
+      { name: 'lodash', cat: 'critical', sec: 1, code: 0 },
+      { name: 'axios', cat: 'high', sec: 1, code: 0 },
+      { name: 'minimist', cat: 'medium-low', sec: 1, code: 0 },
+      { name: 'react-beautiful-dnd', cat: 'medium-low', sec: 0, code: 1 }
+    ];
+    const checkInputs = Array.from(document.querySelectorAll('.check-card input'));
+    function updatePlanner() {
+      const selected = checkInputs.filter((c) => c.checked).map((c) => c.value);
+      document.querySelectorAll('.check-card').forEach((card) => {
+        const inp = card.querySelector('input');
+        card.classList.toggle('checked', Boolean(inp && inp.checked));
+      });
+      const active = selected.includes('all')
+        ? packages
+        : packages.filter((p) => selected.includes(p.cat));
+      document.getElementById('sim-affected').textContent = String(active.length);
+      document.getElementById('sim-sec').textContent = String(active.reduce((s, p) => s + p.sec, 0));
+      document.getElementById('sim-code').textContent = String(active.reduce((s, p) => s + p.code, 0));
+      const sevArg = selected.length === 0 ? 'none' : selected.includes('all') ? 'all' : selected.join(',');
+      document.getElementById('sim-cli').textContent =
+        selected.length === 0
+          ? '# Select at least one severity card above'
+          : 'auditguard upgrade --severity ' + sevArg + ' --dry-run';
+    }
+    checkInputs.forEach((inp) => inp.addEventListener('change', updatePlanner));
+
+    // Light / Dark theme toggle
+    const toggleBtn = document.getElementById('theme-toggle');
+    toggleBtn.addEventListener('click', () => {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      html.setAttribute('data-theme', next);
+      toggleBtn.textContent = next === 'light' ? 'Obsidian Mode' : 'Light Mode';
+    });
+  </script>
 </body>
 </html>
