@@ -10,7 +10,9 @@ import { executeMigrationPlan } from '../../migration/migration-engine.js';
 import { buildMigrationPreview } from '../../migration/migration-planner.js';
 import { rollbackMigration } from '../../migration/rollback-manager.js';
 import { runAuditScan } from '../../orchestrator/scan-orchestrator.js';
+import { getPackageManagerAdapter } from '../../pm/bun-adapter.js';
 import { PackageManagerConflictError } from '../../pm/detector.js';
+import { generateSarifReport } from '../../report/sarif-generator.js';
 import { createDashboardServer } from '../../server/app.js';
 import { DepGuardDatabase } from '../../storage/database.js';
 import {
@@ -21,6 +23,14 @@ import type { PackageManagerName, Severity } from '../../types/common.js';
 import type { PackageManagerPreference } from '../../types/config.js';
 import type { AuditReport } from '../../types/report.js';
 
+const SEVERITY_ORDER: Record<Severity, number> = {
+  Critical: 5,
+  High: 4,
+  Medium: 3,
+  Low: 2,
+  Informational: 1,
+};
+
 function normalizeSeverityArg(raw?: string): Severity | undefined {
   if (!raw) return undefined;
   const s = raw.trim().toLowerCase();
@@ -30,6 +40,29 @@ function normalizeSeverityArg(raw?: string): Severity | undefined {
   if (s === 'low') return 'Low';
   if (s === 'informational' || s === 'info') return 'Informational';
   return undefined;
+}
+
+export function evaluateFailOnThreshold(
+  report: AuditReport,
+  threshold?: Severity,
+): { exceeded: boolean; matchingCount: number; threshold: Severity | null } {
+  if (!threshold) {
+    return { exceeded: false, matchingCount: 0, threshold: null };
+  }
+  const minRank = SEVERITY_ORDER[threshold];
+  let matchingCount = 0;
+  for (const pkg of report.packages) {
+    for (const vuln of pkg.security.vulnerabilities) {
+      if (SEVERITY_ORDER[vuln.severity] >= minRank) {
+        matchingCount++;
+      }
+    }
+  }
+  return {
+    exceeded: matchingCount > 0,
+    matchingCount,
+    threshold,
+  };
 }
 
 export async function startLocalDashboard(
@@ -140,7 +173,8 @@ async function promptConflictChoice(
 export async function runScanCommand(options: {
   cwd?: string;
   severity?: string;
-  format?: 'html' | 'json';
+  failOn?: string;
+  format?: 'html' | 'json' | 'sarif';
   noAi?: boolean;
   offline?: boolean;
   workspace?: string;
@@ -149,12 +183,17 @@ export async function runScanCommand(options: {
   concurrency?: number;
   pm?: PackageManagerPreference;
   noDb?: boolean;
+  fetchImpl?: typeof fetch;
 }): Promise<AuditReport> {
   const cwd = path.resolve(options.cwd ?? process.cwd());
   loadProjectDotEnv(cwd);
   const { config } = loadConfig(cwd);
   const severityFilter = normalizeSeverityArg(options.severity);
+  const failOnThreshold = normalizeSeverityArg(
+    options.failOn ?? config.security.failOnSeverity,
+  );
   const format = options.format ?? config.report.format;
+  const isMachineFormat = format === 'json' || format === 'sarif';
 
   let lastLog = 0;
   const executeScan = (pmOverride?: PackageManagerPreference) =>
@@ -167,8 +206,9 @@ export async function runScanCommand(options: {
       concurrency: options.concurrency,
       workspaceFilter: options.workspace,
       severityFilter,
+      fetchImpl: options.fetchImpl,
       outputHtmlPath: format === 'html' ? options.out : undefined,
-      skipWriteReport: format === 'json',
+      skipWriteReport: isMachineFormat,
       onProgress: (ev) => {
         const now = Date.now();
         if (
@@ -181,7 +221,7 @@ export async function runScanCommand(options: {
             ev.completed !== undefined && ev.total
               ? ` [${ev.completed}/${ev.total}]`
               : '';
-          if (format !== 'json') {
+          if (!isMachineFormat) {
             console.log(`[depguard:${ev.phase}]${pct} ${ev.message}`);
           }
         }
@@ -192,7 +232,7 @@ export async function runScanCommand(options: {
   try {
     report = await executeScan();
   } catch (err) {
-    if (err instanceof PackageManagerConflictError && format !== 'json') {
+    if (err instanceof PackageManagerConflictError && !isMachineFormat) {
       const chosen = await promptConflictChoice(err);
       if (!chosen) throw err;
       report = await executeScan(chosen);
@@ -201,7 +241,9 @@ export async function runScanCommand(options: {
     }
   }
 
-  if (format === 'json') {
+  const gate = evaluateFailOnThreshold(report, failOnThreshold);
+
+  if (format === 'json' || format === 'sarif') {
     const filtered = severityFilter
       ? {
           ...report,
@@ -210,15 +252,23 @@ export async function runScanCommand(options: {
           ),
         }
       : report;
+    const outputText =
+      format === 'sarif'
+        ? `${JSON.stringify(generateSarifReport(filtered), null, 2)}\n`
+        : `${JSON.stringify(filtered, null, 2)}\n`;
     if (options.out) {
-      const savedOut = safeWriteText(
-        cwd,
-        options.out,
-        `${JSON.stringify(filtered, null, 2)}\n`,
+      const savedOut = safeWriteText(cwd, options.out, outputText);
+      console.log(
+        `${format.toUpperCase()} audit report written to ${path.relative(cwd, savedOut) || options.out}`,
       );
-      console.log(`JSON audit report written to ${path.relative(cwd, savedOut) || options.out}`);
     } else {
-      console.log(JSON.stringify(filtered, null, 2));
+      console.log(outputText.trimEnd());
+    }
+    if (gate.exceeded) {
+      console.error(
+        `[depguard:policy] Failing CI exit code: ${gate.matchingCount} vulnerability(ies) meet or exceed --fail-on ${gate.threshold}.`,
+      );
+      process.exitCode = 1;
     }
     return report;
   }
@@ -242,6 +292,13 @@ export async function runScanCommand(options: {
     for (const w of report.warnings.slice(0, 5)) {
       console.log(`  - ${w}`);
     }
+  }
+
+  if (gate.exceeded) {
+    console.error(
+      `[depguard:policy] Failing CI exit code: ${gate.matchingCount} vulnerability(ies) meet or exceed --fail-on ${gate.threshold}.`,
+    );
+    process.exitCode = 1;
   }
 
   if (options.open || config.report.openAfterScan) {

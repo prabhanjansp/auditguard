@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import type { CommandResult } from '../types/common.js';
 import type { BackupManifest } from '../types/migration.js';
+import { runAllowlistedCommand } from '../security/command-guard.js';
 import { assertPathInsideRoot, safeReadJson, safeReadText, safeWriteText } from '../security/path-guard.js';
 import { DepGuardDatabase } from '../storage/database.js';
 import { DepGuardRepository } from '../storage/repositories.js';
@@ -30,11 +32,19 @@ export async function rollbackMigration(params: {
   projectRoot: string;
   migrationId?: string;
   inMemoryDb?: boolean;
+  sync?: boolean;
+  syncExecutor?: (
+    binary: string,
+    args: string[],
+    cwd: string,
+    env?: Record<string, string | undefined>,
+  ) => Promise<CommandResult>;
 }): Promise<{
   migrationId: string;
   restoredFiles: string[];
   packageManager: string;
   syncCommandHint: string;
+  syncResult: CommandResult | null;
 }> {
   const resolved = path.resolve(params.projectRoot);
   const projectRoot = fs.existsSync(resolved)
@@ -104,11 +114,37 @@ export async function rollbackMigration(params: {
     bun: 'bun install --frozen-lockfile --ignore-scripts',
   };
 
+  const syncSpecMap: Record<
+    string,
+    { binary: string; args: string[]; env?: Record<string, string | undefined> }
+  > = {
+    npm: { binary: 'npm', args: ['install', '--ignore-scripts'] },
+    pnpm: { binary: 'pnpm', args: ['install', '--frozen-lockfile', '--ignore-scripts'] },
+    'yarn-classic': { binary: 'yarn', args: ['install', '--frozen-lockfile', '--ignore-scripts'] },
+    'yarn-berry': {
+      binary: 'yarn',
+      args: ['install', '--immutable'],
+      env: { ...process.env, YARN_ENABLE_SCRIPTS: 'false' },
+    },
+    bun: { binary: 'bun', args: ['install', '--frozen-lockfile', '--ignore-scripts'] },
+  };
+  const syncSpec = syncSpecMap[targetManifest.packageManager] ?? syncSpecMap.npm!;
+  let syncResult: CommandResult | null = null;
+  if (params.sync) {
+    syncResult = params.syncExecutor
+      ? await params.syncExecutor(syncSpec.binary, syncSpec.args, projectRoot, syncSpec.env)
+      : await runAllowlistedCommand(syncSpec.binary, syncSpec.args, {
+          cwd: projectRoot,
+          env: syncSpec.env,
+        });
+  }
+
   return {
     migrationId: targetManifest.migrationId,
     restoredFiles,
     packageManager: targetManifest.packageManager,
     syncCommandHint:
       syncHintMap[targetManifest.packageManager] ?? 'npm install --ignore-scripts',
+    syncResult,
   };
 }

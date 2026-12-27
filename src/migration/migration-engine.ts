@@ -186,17 +186,26 @@ export async function executeMigrationPlan(
     );
 
     const targetVer = item.toVersion ?? 'latest';
-    const cmdRes = await pmAdapter.installPackage({
-      projectRoot,
-      packageName: item.targetPackageName,
-      targetVersion: targetVer,
-      dependencyType: item.dependencyType,
-      ignoreLifecycleScripts: config.security.ignoreLifecycleScripts,
-      workspaceName: item.workspaceName,
-      dryRun: false,
-    });
+    const workspaceTargets: Array<string | undefined> =
+      item.targetWorkspaces && item.targetWorkspaces.length > 0
+        ? item.targetWorkspaces
+        : [item.workspaceName];
 
-    if (!cmdRes.passed) {
+    let cmdRes = null as MigrationItemResult['pmCommandResult'];
+    for (const wsTarget of workspaceTargets) {
+      cmdRes = await pmAdapter.installPackage({
+        projectRoot,
+        packageName: item.targetPackageName,
+        targetVersion: targetVer,
+        dependencyType: item.dependencyType,
+        ignoreLifecycleScripts: config.security.ignoreLifecycleScripts,
+        workspaceName: wsTarget,
+        dryRun: false,
+      });
+      if (!cmdRes.passed) break;
+    }
+
+    if (!cmdRes || !cmdRes.passed) {
       itemResults.push({
         packageName: item.packageName,
         targetPackageName: item.targetPackageName,
@@ -205,7 +214,9 @@ export async function executeMigrationPlan(
         status: 'failed',
         pmCommandResult: cmdRes,
         modifiedFiles: [],
-        errorMessage: cmdRes.stderr || `Package manager exited with code ${cmdRes.exitCode}`,
+        errorMessage:
+          cmdRes?.stderr ||
+          `Package manager exited with code ${cmdRes?.exitCode ?? 1}`,
       });
       continue;
     }
@@ -222,13 +233,17 @@ export async function executeMigrationPlan(
         'progress',
         `Removing superseded package ${item.packageName}...`,
       );
-      const uninstallRes = await pmAdapter.uninstallPackage({
-        projectRoot,
-        packageName: item.packageName,
-        ignoreLifecycleScripts: config.security.ignoreLifecycleScripts,
-        workspaceName: item.workspaceName,
-      });
-      if (!uninstallRes.passed) {
+      let uninstallRes = null as MigrationItemResult['pmCommandResult'];
+      for (const wsTarget of workspaceTargets) {
+        uninstallRes = await pmAdapter.uninstallPackage({
+          projectRoot,
+          packageName: item.packageName,
+          ignoreLifecycleScripts: config.security.ignoreLifecycleScripts,
+          workspaceName: wsTarget,
+        });
+        if (!uninstallRes.passed) break;
+      }
+      if (!uninstallRes || !uninstallRes.passed) {
         itemResults.push({
           packageName: item.packageName,
           targetPackageName: item.targetPackageName,
@@ -237,7 +252,7 @@ export async function executeMigrationPlan(
           status: 'failed',
           pmCommandResult: uninstallRes,
           modifiedFiles: pkgModifiedFiles,
-          errorMessage: `Installed ${item.targetPackageName} and patched code, but failed to uninstall ${item.packageName}: ${uninstallRes.stderr || uninstallRes.exitCode}`,
+          errorMessage: `Installed ${item.targetPackageName} and patched code, but failed to uninstall ${item.packageName}: ${uninstallRes?.stderr || uninstallRes?.exitCode || 1}`,
         });
         continue;
       }

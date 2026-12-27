@@ -3,6 +3,7 @@ import path from 'node:path';
 import YAML from 'yaml';
 import type { LockfileEntry, ParsedLockfile } from '../types/dependency.js';
 import type { PackageManagerDetectionResult } from '../pm/types.js';
+import { runAllowlistedCommand } from '../security/command-guard.js';
 import { safeReadText } from '../security/path-guard.js';
 
 function createEmptyParsedLockfile(
@@ -431,6 +432,48 @@ function parseBunTextLockfile(rawText: string): ParsedLockfile {
   }
 
   return parsed;
+}
+
+export function parseBunBinaryDecodedText(yarnStyleText: string): ParsedLockfile {
+  const out = parseYarnClassicLockfile(yarnStyleText);
+  out.format = 'bun.lockb';
+  out.lockfileVersion = 'bun.lockb';
+  return out;
+}
+
+export async function parseLockfileWithBunSupport(
+  projectRoot: string,
+  detection: PackageManagerDetectionResult,
+  bunDecoder?: (projectRoot: string) => Promise<string | null>,
+): Promise<ParsedLockfile> {
+  if (
+    detection.lockfileFormat === 'bun.lockb' &&
+    detection.lockfilePath &&
+    fs.existsSync(detection.lockfilePath)
+  ) {
+    let decodedText: string | null = null;
+    if (bunDecoder) {
+      decodedText = await bunDecoder(projectRoot).catch(() => null);
+    } else if (detection.availableBinaries.bun) {
+      try {
+        const res = await runAllowlistedCommand('bun', ['bun.lockb'], {
+          cwd: projectRoot,
+          timeoutMs: 10_000,
+        });
+        if (res.passed && res.stdout.trim()) {
+          decodedText = res.stdout;
+        }
+      } catch {
+        decodedText = null;
+      }
+    }
+
+    if (decodedText && decodedText.trim()) {
+      return parseBunBinaryDecodedText(decodedText);
+    }
+  }
+
+  return parseLockfile(projectRoot, detection);
 }
 
 export function parseLockfile(

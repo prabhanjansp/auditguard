@@ -40,6 +40,7 @@ export * from './types/migration.js';
 export * from './migration/selection-calculator.js';
 export * from './intelligence/package-intelligence.js';
 export * from './report/audit-html-generator.js';
+export * from './report/sarif-generator.js';
 export * from './orchestrator/scan-orchestrator.js';
 export * from './server/app.js';
 export * from './migration/backup-manager.js';

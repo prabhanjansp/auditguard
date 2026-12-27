@@ -17,7 +17,7 @@ import {
   detectPackageManager,
   PackageManagerConflictError,
 } from '../pm/detector.js';
-import { parseLockfile } from '../pm/lockfile-parsers.js';
+import { parseLockfileWithBunSupport } from '../pm/lockfile-parsers.js';
 import { generateAuditHtmlReport } from '../report/audit-html-generator.js';
 import { assertPathInsideRoot, safeWriteText } from '../security/path-guard.js';
 import { DepGuardDatabase } from '../storage/database.js';
@@ -134,7 +134,7 @@ export async function runAuditScan(
     );
   }
 
-  const lockfile = parseLockfile(projectRoot, pmDetection);
+  const lockfile = await parseLockfileWithBunSupport(projectRoot, pmDetection);
   const extracted = extractDependencies(discovery, lockfile, {
     includeDevDependencies: config.scan.includeDevDependencies,
     includeTransitive: config.scan.includeTransitive,

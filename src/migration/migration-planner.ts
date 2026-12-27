@@ -40,10 +40,10 @@ export async function buildMigrationPreview(params: {
     const childWorkspaces = pkg.dependency.workspaceNames.filter(
       (w) => w !== report.projectName,
     );
-    const workspaceName =
-      report.configFiles.packageJsonPaths.length > 1 && childWorkspaces.length === 1
-        ? childWorkspaces[0]
-        : undefined;
+    const isMultiManifest = report.configFiles.packageJsonPaths.length > 1;
+    const targetWorkspaces =
+      isMultiManifest && childWorkspaces.length > 0 ? childWorkspaces : undefined;
+    const workspaceName = targetWorkspaces?.[0];
 
     const patches = pkg.migrationPlan?.patches ?? [];
     const sensitiveWarnings = pkg.migrationPlan?.sensitiveWarnings ?? [];
@@ -59,6 +59,7 @@ export async function buildMigrationPreview(params: {
       toVersion,
       dependencyType: pkg.dependency.dependencyType,
       workspaceName,
+      ...(targetWorkspaces ? { targetWorkspaces } : {}),
       requiresCodeChanges:
         pkg.upgrade.requiresCodeChanges || patches.length > 0,
       requiresHumanApproval,

@@ -69,7 +69,7 @@ export const DepGuardConfigSchema = z.object({
     .prefault({}),
   report: z
     .object({
-      format: z.enum(['html', 'json']).default('html'),
+      format: z.enum(['html', 'json', 'sarif']).default('html'),
       outputDir: z.string().default('depguard-reports'),
       openAfterScan: z.boolean().default(false),
     })

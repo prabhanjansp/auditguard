@@ -263,11 +263,11 @@ To prevent untrusted files from running shell commands automatically, AuditGuard
 | Command | Purpose | Key Flags |
 |---|---|---|
 | `auditguard init` | Create `.depguardrc.json` and inspect environment | `-y, --yes`, `--force`, `--pm <manager>`, `--ai-provider <provider>`, `--ai-model <model>`, `--cwd <dir>` |
-| `auditguard scan` | Discover project, graph, AST usage, intelligence & HTML report | `--severity <level>`, `--format <html\|json>`, `--no-ai`, `--offline`, `--workspace <name>`, `--open`, `--out <path>`, `--concurrency <n>`, `--pm <manager>`, `--no-db`, `--cwd <dir>` |
+| `auditguard scan` | Discover project, graph, AST usage, intelligence & report | `--severity <level>`, `--fail-on <level>`, `--format <html\|json\|sarif>`, `--no-ai`, `--offline`, `--workspace <name>`, `--open`, `--out <path>`, `--concurrency <n>`, `--pm <manager>`, `--no-db`, `--cwd <dir>` |
 | `auditguard report` | Inspect latest saved report or launch live dashboard | `--open`, `--scan-id <id>`, `--cwd <dir>` |
 | `auditguard upgrade` | Preview or execute approved package & AST upgrades | `--dry-run`, `--severity <categories>`, `--packages <csv>`, `--interactive`, `--yes`, `--allow-sensitive`, `--offline`, `--cwd <dir>` |
 | `auditguard history` | View recorded migrations and validation outcomes | `--limit <n>`, `--json`, `--cwd <dir>` |
-| `auditguard rollback` | Restore manifests, lockfile & modified files from backup | `--migration-id <id>`, `--latest`, `--cwd <dir>` |
+| `auditguard rollback` | Restore manifests, lockfile & modified files from backup | `--migration-id <id>`, `--latest`, `--sync`, `--cwd <dir>` |
 | `auditguard doctor` | Verify Node.js, Git, PM binaries, config & API key status | `--json`, `--cwd <dir>` |
 | `auditguard config` | Inspect or update `.depguardrc.json` | `show`, `validate`, `get <key>`, `set <key> <value>` (`--cwd <dir>`) |
 | `auditguard ai-providers` | List supported AI providers, models & active env vars | `--cwd <dir>` |
@@ -489,7 +489,7 @@ npm pack --dry-run   # Verifies npm tarball contents cleanly
 
 ## Known Limitations & License
 
-- **Binary `bun.lockb`**: Inspected via `package.json` + `node_modules` reconciliation with a warning unless Bun's text `bun.lock` is present.
+- **Binary `bun.lockb`**: Decoded natively via `bun bun.lockb` when `bun` is installed on PATH; falls back cleanly to `package.json` + `node_modules` reconciliation with a warning if `bun` is absent or text `bun.lock` is not used.
 - **AST Codemod Adapters**: Automatically rewrites standard ESM/CJS imports and curated migrations (`react-beautiful-dnd` → `@hello-pangea/dnd`, `faker` → `@faker-js/faker`, `node-sass` → `sass`, `moment` → `dayjs`); complex semantic rewrites pause for human review.
 - **GitHub API Rate Limits**: Unauthenticated requests can be rate-limited on large monorepos; set optional `GITHUB_TOKEN` or use SQLite caching / `--offline`.
 

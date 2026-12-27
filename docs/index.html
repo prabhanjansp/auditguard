@@ -595,11 +595,11 @@
               </thead>
               <tbody>
                 <tr><td><code>auditguard init</code></td><td>Generate <code>.depguardrc.json</code> (<code>--yes</code>, <code>--pm</code>, <code>--ai-provider</code>, <code>--ai-model</code>)</td></tr>
-                <tr><td><code>auditguard scan</code></td><td>Scan tree &amp; write HTML/JSON report (<code>--open</code>, <code>--severity</code>, <code>--workspace</code>, <code>--offline</code>, <code>--no-ai</code>, <code>--format json --out</code>)</td></tr>
+                <tr><td><code>auditguard scan</code></td><td>Scan tree &amp; write HTML/JSON/SARIF report (<code>--open</code>, <code>--severity</code>, <code>--fail-on</code>, <code>--workspace</code>, <code>--offline</code>, <code>--no-ai</code>, <code>--format &lt;html|json|sarif&gt; --out</code>)</td></tr>
                 <tr><td><code>auditguard report</code></td><td>Re-open latest or specific saved scan in dashboard (<code>--open</code>, <code>--scan-id</code>)</td></tr>
                 <tr><td><code>auditguard upgrade</code></td><td>Preview or apply approved upgrades (<code>--dry-run</code>, <code>--severity</code>, <code>--packages</code>, <code>--interactive</code>, <code>--yes</code>, <code>--allow-sensitive</code>)</td></tr>
                 <tr><td><code>auditguard history</code></td><td>List recorded scans and migration validation runs (<code>--limit</code>, <code>--json</code>)</td></tr>
-                <tr><td><code>auditguard rollback</code></td><td>Restore backup manifests, lockfile &amp; modified source files (<code>--migration-id</code>, <code>--latest</code>)</td></tr>
+                <tr><td><code>auditguard rollback</code></td><td>Restore backup manifests, lockfile &amp; modified source files (<code>--migration-id</code>, <code>--latest</code>, <code>--sync</code>)</td></tr>
                 <tr><td><code>auditguard doctor</code></td><td>Check Node 22+, <code>node:sqlite</code>, config schema, PM binaries, Git status &amp; AI keys</td></tr>
                 <tr><td><code>auditguard config</code></td><td><code>show</code>, <code>validate</code>, <code>get &lt;key&gt;</code>, <code>set &lt;key&gt; &lt;value&gt;</code></td></tr>
                 <tr><td><code>auditguard ai-providers</code></td><td>Inspect supported LLM providers, default models &amp; detected API key env vars</td></tr>

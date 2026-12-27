@@ -16,6 +16,7 @@ export interface MigrationPlanItem {
   toVersion: string | null;
   dependencyType: DependencyType;
   workspaceName?: string;
+  targetWorkspaces?: string[];
   requiresCodeChanges: boolean;
   requiresHumanApproval: boolean;
   sensitiveWarnings: string[];

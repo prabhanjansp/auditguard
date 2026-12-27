@@ -73,11 +73,14 @@ function snippetAtLine(text: string, lineNumber: number): string {
   return (lines[lineNumber - 1] ?? '').trim().slice(0, 180);
 }
 
+export const DEFAULT_AST_MAX_FILE_BYTES = 1_048_576; // 1 MB
+
 export async function analyzeProjectSourceUsage(
   discovery: ProjectDiscoveryResult,
   trackedPackages: string[],
   ignoreDirs: string[] = ['node_modules', '.git', 'dist', 'build', 'coverage', '.depguard-backups'],
   sourceRoots?: string[],
+  maxFileBytes: number = DEFAULT_AST_MAX_FILE_BYTES,
 ): Promise<ProjectUsageAnalysisResult> {
   const trackedSet = new Set(trackedPackages);
   const byPackage = new Map<string, PackageUsageSummary>();
@@ -147,6 +150,13 @@ export async function analyzeProjectSourceUsage(
     const relPath = toPosix(path.relative(discovery.projectRoot, filePath));
     let content = '';
     try {
+      const size = fs.statSync(filePath).size;
+      if (size > maxFileBytes) {
+        parseWarnings.push(
+          `Skipped AST parse for ${relPath} (${Math.round(size / 1024)} KB exceeds ${Math.round(maxFileBytes / 1024)} KB limit).`,
+        );
+        continue;
+      }
       content = safeReadText(discovery.projectRoot, filePath);
     } catch (err) {
       parseWarnings.push(`Unable to read ${relPath}: ${(err as Error).message}`);
@@ -492,7 +502,16 @@ export async function analyzeProjectSourceUsage(
   const styleFiles = [...new Set(styleFileSets.flat())];
   for (const stylePath of styleFiles) {
     const relPath = toPosix(path.relative(discovery.projectRoot, stylePath));
-    const text = safeReadText(discovery.projectRoot, stylePath);
+    let text = '';
+    try {
+      if (fs.statSync(stylePath).size > maxFileBytes) {
+        parseWarnings.push(`Skipped style scan for ${relPath} (exceeds file size limit).`);
+        continue;
+      }
+      text = safeReadText(discovery.projectRoot, stylePath);
+    } catch {
+      continue;
+    }
     const lines = text.split(/\r?\n/);
     lines.forEach((lineText, idx) => {
       const m = lineText.match(/@(?:import|use)\s+['"]~?([^'"]+)['"]/);

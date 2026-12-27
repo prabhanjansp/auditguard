@@ -84,7 +84,8 @@ export function createCliProgram(): Command {
     .command('scan')
     .description('Scan project dependencies, ecosystem health, CVEs, and AST usage')
     .option('--severity <level>', 'Filter report output by severity (critical, high, medium, low)')
-    .option('--format <format>', 'Report format (html or json)', 'html')
+    .option('--fail-on <level>', 'Exit with non-zero code if vulnerabilities meet threshold (critical, high, medium, low, informational)')
+    .option('--format <format>', 'Report format (html, json, or sarif)', 'html')
     .option('--no-ai', 'Disable AI reasoning and run deterministic local analysis only')
     .option('--offline', 'Use local SQLite cache and lockfile data without network calls', false)
     .option('--workspace <name>', 'Scan a specific monorepo workspace')
@@ -98,6 +99,7 @@ export function createCliProgram(): Command {
       await runScanCommand({
         cwd: opts.cwd,
         severity: opts.severity,
+        failOn: opts.failOn,
         format: opts.format,
         noAi: opts.ai === false,
         offline: opts.offline,
@@ -154,8 +156,9 @@ export function createCliProgram(): Command {
     .description('Restore package.json, lockfile, and source files from a migration backup')
     .option('--migration-id <id>', 'Specific migration backup ID to restore')
     .option('--latest', 'Restore the most recent migration backup', true)
+    .option('--sync', 'Re-install dependencies (--ignore-scripts) after restoring lockfile', false)
     .option('--cwd <dir>', 'Target project directory', process.cwd())
-    .action(async (opts: { migrationId?: string; latest?: boolean; cwd?: string }) => {
+    .action(async (opts: { migrationId?: string; latest?: boolean; sync?: boolean; cwd?: string }) => {
       await runRollbackCommand(opts);
     });
 

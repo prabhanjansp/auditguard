@@ -4,7 +4,7 @@ import type { PackageManagerName } from '../types/common.js';
 import type { LockfileVerificationResult } from '../types/migration.js';
 import type { PackageManagerDetectionResult } from '../pm/types.js';
 import { getPackageManagerAdapter } from '../pm/bun-adapter.js';
-import { parseLockfile } from '../pm/lockfile-parsers.js';
+import { parseLockfile, parseLockfileWithBunSupport } from '../pm/lockfile-parsers.js';
 
 const ALL_LOCKFILE_NAMES = [
   'package-lock.json',
@@ -67,7 +67,7 @@ export async function verifyLockfileAfterMigration(params: {
     (f) => !beforeSnapshot.existingLockfiles.includes(f),
   );
 
-  const afterParsed = parseLockfile(projectRoot, detection);
+  const afterParsed = await parseLockfileWithBunSupport(projectRoot, detection);
   const afterResolved = new Map<string, string>();
   for (const entry of afterParsed.entries.values()) {
     afterResolved.set(entry.name, entry.version);

@@ -79,7 +79,7 @@ function makeSimulatedNpmAdapter(projectRoot: string): PackageManagerAdapter {
 }
 
 describe('Milestone 6 & 7: Automated Migration, Validation Baseline, Final Report & Rollback', () => {
-  const mockFetch: typeof fetch = async (input) => {
+  const mockFetch: typeof fetch = async (input, init) => {
     const url = String(input);
     if (url.includes('registry.npmjs.org/lodash')) {
       return new Response(
@@ -106,6 +106,28 @@ describe('Milestone 6 & 7: Automated Migration, Validation Baseline, Final Repor
       );
     }
     if (url.includes('api.osv.dev/v1/querybatch')) {
+      const bodyStr = typeof init?.body === 'string' ? init.body : '';
+      if (bodyStr) {
+        try {
+          const parsed = JSON.parse(bodyStr) as {
+            queries?: Array<{ package?: { name?: string } }>;
+          };
+          if (Array.isArray(parsed.queries)) {
+            return new Response(
+              JSON.stringify({
+                results: parsed.queries.map((q) =>
+                  q.package?.name === 'lodash'
+                    ? { vulns: [{ id: 'GHSA-crit-1' }] }
+                    : { vulns: [] },
+                ),
+              }),
+              { status: 200 },
+            );
+          }
+        } catch {
+          // fallback below
+        }
+      }
       return new Response(
         JSON.stringify({
           results: [{ vulns: [{ id: 'GHSA-crit-1' }] }, { vulns: [] }],
@@ -312,5 +334,146 @@ describe('Milestone 6 & 7: Automated Migration, Validation Baseline, Final Repor
     assert.ok(html.includes('Failed'));
     assert.ok(html.includes('Migration regression detected'));
     assert.ok(html.includes('depguard rollback'));
+  });
+
+  it('updates multiple affected workspaces in a monorepo and runs rollback --sync cleanly', async () => {
+    const dir = mkTemp();
+    fs.mkdirSync(path.join(dir, 'packages/api'), { recursive: true });
+    fs.mkdirSync(path.join(dir, 'packages/web'), { recursive: true });
+
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({
+        name: 'mono-root',
+        version: '1.0.0',
+        private: true,
+        workspaces: ['packages/*'],
+      }),
+    );
+    fs.writeFileSync(
+      path.join(dir, 'packages/api/package.json'),
+      JSON.stringify({
+        name: '@acme/api',
+        version: '1.0.0',
+        dependencies: { lodash: '^4.17.20' },
+      }),
+    );
+    fs.writeFileSync(
+      path.join(dir, 'packages/web/package.json'),
+      JSON.stringify({
+        name: '@acme/web',
+        version: '1.0.0',
+        dependencies: { lodash: '^4.17.20' },
+      }),
+    );
+    fs.writeFileSync(
+      path.join(dir, 'package-lock.json'),
+      JSON.stringify({
+        name: 'mono-root',
+        lockfileVersion: 3,
+        packages: {
+          '': { name: 'mono-root', version: '1.0.0' },
+          'packages/api': { name: '@acme/api', version: '1.0.0' },
+          'packages/web': { name: '@acme/web', version: '1.0.0' },
+          'node_modules/lodash': { version: '4.17.20' },
+        },
+      }),
+    );
+
+    const report = await runAuditScan({ projectRoot: dir, fetchImpl: mockFetch });
+    const preview = await buildMigrationPreview({
+      report,
+      categories: ['critical'],
+    });
+    assert.equal(preview.items.length, 1);
+    assert.deepEqual(
+      [...(preview.items[0]?.targetWorkspaces ?? [])].sort(),
+      ['@acme/api', '@acme/web'],
+    );
+
+    const installedWorkspaces: Array<string | undefined> = [];
+    const baseSimAdapter = makeSimulatedNpmAdapter(dir);
+    const monoAdapter: PackageManagerAdapter = {
+      ...baseSimAdapter,
+      installPackage: async (opts) => {
+        installedWorkspaces.push(opts.workspaceName);
+        const wsRel =
+          opts.workspaceName === '@acme/api'
+            ? 'packages/api/package.json'
+            : opts.workspaceName === '@acme/web'
+              ? 'packages/web/package.json'
+              : 'package.json';
+        const pkgPath = path.join(dir, wsRel);
+        const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as RawPackageJson;
+        pkg.dependencies = {
+          ...(pkg.dependencies ?? {}),
+          [opts.packageName]: `^${opts.targetVersion}`,
+        };
+        fs.writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
+        return {
+          command: `npm install ${opts.packageName}@${opts.targetVersion} -w ${opts.workspaceName ?? 'root'}`,
+          args: ['install', `${opts.packageName}@${opts.targetVersion}`],
+          exitCode: 0,
+          stdout: `+ ${opts.packageName}@${opts.targetVersion}`,
+          stderr: '',
+          durationMs: 10,
+          passed: true,
+        };
+      },
+    };
+
+    const migration = await executeMigrationPlan({
+      report,
+      categories: ['critical'],
+      dryRun: false,
+      approved: true,
+      captureBaseline: false,
+      runFrozenLockfileCheck: false,
+      pmAdapterOverride: monoAdapter,
+    });
+    assert.equal(migration.status, 'Successful');
+    assert.deepEqual([...installedWorkspaces].sort(), ['@acme/api', '@acme/web']);
+    assert.match(
+      fs.readFileSync(path.join(dir, 'packages/api/package.json'), 'utf8'),
+      /\^4\.17\.21/,
+    );
+    assert.match(
+      fs.readFileSync(path.join(dir, 'packages/web/package.json'), 'utf8'),
+      /\^4\.17\.21/,
+    );
+
+    let syncedBinary = '';
+    let syncedArgs: string[] = [];
+    const rolledBack = await rollbackMigration({
+      projectRoot: dir,
+      migrationId: migration.migrationId,
+      inMemoryDb: true,
+      sync: true,
+      syncExecutor: async (binary, args) => {
+        syncedBinary = binary;
+        syncedArgs = args;
+        return {
+          command: `${binary} ${args.join(' ')}`,
+          args,
+          exitCode: 0,
+          stdout: 'up to date',
+          stderr: '',
+          durationMs: 15,
+          passed: true,
+        };
+      },
+    });
+
+    assert.equal(syncedBinary, 'npm');
+    assert.deepEqual(syncedArgs, ['install', '--ignore-scripts']);
+    assert.equal(rolledBack.syncResult?.passed, true);
+    assert.match(
+      fs.readFileSync(path.join(dir, 'packages/api/package.json'), 'utf8'),
+      /\^4\.17\.20/,
+    );
+    assert.match(
+      fs.readFileSync(path.join(dir, 'packages/web/package.json'), 'utf8'),
+      /\^4\.17\.20/,
+    );
   });
 });

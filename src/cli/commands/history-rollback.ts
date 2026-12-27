@@ -45,6 +45,7 @@ export async function runRollbackCommand(options: {
   cwd?: string;
   migrationId?: string;
   latest?: boolean;
+  sync?: boolean;
 }): Promise<void> {
   const cwd = path.resolve(options.cwd ?? process.cwd());
   const backups = listAvailableBackups(cwd);
@@ -55,6 +56,7 @@ export async function runRollbackCommand(options: {
   const res = await rollbackMigration({
     projectRoot: cwd,
     migrationId: options.latest ? undefined : options.migrationId,
+    sync: options.sync,
   });
 
   console.log(`Rolled back migration: ${res.migrationId}`);
@@ -62,7 +64,16 @@ export async function runRollbackCommand(options: {
   for (const f of res.restoredFiles) {
     console.log(`  - ${f}`);
   }
-  console.log(
-    `\nNext step: run "${res.syncCommandHint}" to resynchronize node_modules with the restored lockfile.`,
-  );
+  if (res.syncResult) {
+    console.log(
+      `Dependency sync (${res.syncResult.command}): ${res.syncResult.passed ? 'passed' : `failed (exit ${res.syncResult.exitCode})`}`,
+    );
+    if (!res.syncResult.passed) {
+      process.exitCode = 1;
+    }
+  } else {
+    console.log(
+      `\nNext step: run "${res.syncCommandHint}" to resynchronize node_modules with the restored lockfile.`,
+    );
+  }
 }
