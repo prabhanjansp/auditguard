@@ -22,7 +22,9 @@ jobs:
 
       # Installs node_modules (@types/*, react, zod, etc.) so TypeScript flow analysis is accurate
       - run: npm ci
+      - run: npm run build
       - run: npm run typecheck
+      - run: npm run test:coverage
 
       - name: SonarQube Scan
         uses: SonarSource/sonarqube-scan-action@v9.0.0

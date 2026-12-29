@@ -64,6 +64,7 @@
     "prepublishOnly": "npm run build && npm run typecheck && npm test",
     "dev:web": "vite --config web/vite.config.ts",
     "test": "npm run build:core && node --test tests/unit/*.test.ts tests/integration/*.test.ts tests/e2e/*.test.ts",
+    "test:coverage": "tsc -p tsconfig.json --sourceMap true && node -e \"const fs=require('node:fs');fs.mkdirSync('coverage',{recursive:true});\" && node --enable-source-maps --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info --test tests/unit/*.test.ts tests/integration/*.test.ts tests/e2e/*.test.ts && node -e \"const fs=require('node:fs'),p=require('node:path');for(const e of fs.readdirSync('dist',{recursive:true})){if(String(e).endsWith('.map'))fs.unlinkSync(p.join('dist',String(e)));}\" && npm run build:core",
     "test:unit": "npm run build:core && node --test tests/unit/*.test.ts",
     "test:integration": "npm run build:core && node --test tests/integration/*.test.ts",
     "test:e2e": "npm run build:core && node --test tests/e2e/*.test.ts"
