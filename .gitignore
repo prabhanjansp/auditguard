@@ -10,3 +10,7 @@ depguard-reports/
 !.env.example
 *.log
 .DS_Store
+.scannerwork/
+.coverage/
+.scannerwork/
+coverage/
