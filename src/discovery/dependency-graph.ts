@@ -29,7 +29,7 @@ function detectCycles(adjacency: Map<string, string[]>): string[][] {
         const idx = path.indexOf(neighbor);
         if (idx !== -1) {
           const cycle = [...path.slice(idx), neighbor];
-          const sig = [...cycle].sort().join('->');
+          const sig = [...cycle].sort((a, b) => a.localeCompare(b)).join('->');
           if (!seenSignatures.has(sig)) {
             seenSignatures.add(sig);
             cycles.push(cycle);
@@ -184,7 +184,7 @@ export function buildDependencyGraph(
 
   const directPackageNames = [
     ...new Set(extracted.filter((d) => d.isDirect).map((d) => d.name)),
-  ].sort();
+  ].sort((a, b) => a.localeCompare(b));
 
   const transitivePackageNames = [
     ...new Set(
@@ -193,7 +193,7 @@ export function buildDependencyGraph(
         .map((d) => d.name)
         .filter((n) => !directPackageNames.includes(n)),
     ),
-  ].sort();
+  ].sort((a, b) => a.localeCompare(b));
 
   // Shared dependencies (2+ distinct parents)
   const sharedDependencies: DependencyGraph['sharedDependencies'] = [];
@@ -217,7 +217,11 @@ export function buildDependencyGraph(
     if (uniqueVersions.length > 1) {
       duplicateVersions.push({
         packageName: pkgName,
-        versions: uniqueVersions.sort(),
+        versions: uniqueVersions.sort((a, b) =>
+          semver.valid(a) && semver.valid(b)
+            ? semver.compare(a, b)
+            : a.localeCompare(b),
+        ),
         nodeIds: list.map((d) => d.id),
       });
     }

@@ -37,12 +37,18 @@ const ExecuteRequestSchema = PreviewRequestSchema.extend({
   allowSensitiveChanges: z.boolean().default(false),
 });
 
+const SAFE_MIGRATION_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
+
 const UpdateAiConfigSchema = z.object({
   provider: AIProviderKindSchema,
   model: z.string().optional(),
   endpoint: z.string().url().optional().or(z.literal('')),
   apiKeyEnvVar: z.string().optional(),
   allowSourceUpload: z.boolean().optional(),
+});
+
+const RollbackRequestSchema = z.object({
+  migrationId: z.string().regex(SAFE_MIGRATION_ID_REGEX),
 });
 
 export interface ServerHandlers {
@@ -385,19 +391,45 @@ export async function createDashboardServer(
     return reply.type('text/html; charset=utf-8').send(html);
   });
 
-  app.post('/api/migrations/:id/rollback', async (request, reply) => {
-    if (!requireToken(request.headers['x-depguard-token'])) {
+  const executeRollbackById = async (
+    rawToken: unknown,
+    migrationId: string,
+    reply: { code: (status: number) => { send: (body: unknown) => unknown } },
+  ) => {
+    if (!requireToken(rawToken)) {
       return reply.code(403).send({ error: 'Invalid or missing x-depguard-token' });
     }
-    const params = request.params as { id: string };
+    if (!SAFE_MIGRATION_ID_REGEX.test(migrationId)) {
+      return reply.code(400).send({ error: 'Invalid migration ID format.' });
+    }
     if (!options.handlers?.onRollbackMigration) {
       return reply.code(501).send({ error: 'Rollback handler not attached.' });
     }
-    const res = await options.handlers.onRollbackMigration({
-      migrationId: params.id,
+    return options.handlers.onRollbackMigration({
+      migrationId,
       projectRoot: options.projectRoot,
     });
-    return res;
+  };
+
+  app.post('/api/migrations/rollback', async (request, reply) => {
+    const parsed = RollbackRequestSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: parsed.error.message });
+    }
+    return executeRollbackById(
+      request.headers['x-depguard-token'],
+      parsed.data.migrationId,
+      reply,
+    );
+  });
+
+  app.post('/api/migrations/:id/rollback', async (request, reply) => {
+    const params = request.params as { id: string };
+    return executeRollbackById(
+      request.headers['x-depguard-token'],
+      params.id,
+      reply,
+    );
   });
 
   return { app, sessionToken, emitEvent };

@@ -296,10 +296,18 @@ export function App() {
   };
 
   const handleRollback = async () => {
-    if (!migrationResult?.migrationId) return;
-    const res = await fetch(`/api/migrations/${migrationResult.migrationId}/rollback`, {
+    const rawId = migrationResult?.migrationId;
+    if (!rawId || !/^[a-zA-Z0-9_-]{1,128}$/.test(rawId)) {
+      if (rawId) setMigrationStatus('Rollback aborted: invalid migration ID format.');
+      return;
+    }
+    const res = await fetch('/api/migrations/rollback', {
       method: 'POST',
-      headers: { 'x-depguard-token': csrfToken },
+      headers: {
+        'content-type': 'application/json',
+        'x-depguard-token': csrfToken,
+      },
+      body: JSON.stringify({ migrationId: rawId }),
     });
     const data = (await res.json()) as { restoredFiles?: string[]; error?: string };
     setMigrationStatus(
@@ -561,9 +569,11 @@ export function App() {
               ] as Array<[SelectionCategory, string, string]>
             ).map(([value, title, desc]) => {
               const checked = selectedCategories.includes(value);
+              const inputId = `upgrade-category-${value}`;
               return (
                 <label
                   key={value}
+                  htmlFor={inputId}
                   className={`flex items-start gap-2.5 p-3.5 rounded-xl border cursor-pointer transition ${
                     checked
                       ? 'border-sky-500 bg-sky-950/30'
@@ -571,15 +581,17 @@ export function App() {
                   }`}
                 >
                   <input
+                    id={inputId}
                     type="checkbox"
                     checked={checked}
+                    aria-label={title}
                     onChange={() => toggleCategory(value)}
                     className="mt-0.5 h-4 w-4 accent-sky-500"
                   />
-                  <div>
-                    <div className="font-semibold text-sm">{title}</div>
-                    <div className="text-xs text-slate-400 mt-0.5">{desc}</div>
-                  </div>
+                  <span className="block">
+                    <span className="block font-semibold text-sm">{title}</span>
+                    <span className="block text-xs text-slate-400 mt-0.5">{desc}</span>
+                  </span>
                 </label>
               );
             })}

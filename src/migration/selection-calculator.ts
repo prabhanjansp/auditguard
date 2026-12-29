@@ -75,7 +75,7 @@ export function computeUpgradeSelection(
     selectedSet.delete(exc);
   }
 
-  const selectedPackageNames = [...selectedSet].sort();
+  const selectedPackageNames = [...selectedSet].sort((a, b) => a.localeCompare(b));
   const selectedRecords = eligiblePkgs.filter((p) =>
     selectedSet.has(p.dependency.name),
   );
@@ -112,7 +112,7 @@ export function computeUpgradeSelection(
     selectedCategories: categories,
     selectedPackageNames,
     eligiblePackageNames,
-    excludedPackageNames: [...excludedSet].sort(),
+    excludedPackageNames: [...excludedSet].sort((a, b) => a.localeCompare(b)),
     packagesAffectedCount: selectedPackageNames.length,
     securityFixesCount,
     deprecationFixesCount,

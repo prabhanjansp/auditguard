@@ -33,9 +33,6 @@ export function detectInvokingRunner(
   const argv0 = (process.argv[1] ?? '').toLowerCase();
 
   if (execPath.includes('pnpm') || ua.includes('pnpm')) {
-    if (argv0.includes('dlx') || env.PNPM_HOME) {
-      return ua.includes('pnpm') && execPath.includes('dlx') ? 'pnpm dlx' : 'pnpm dlx';
-    }
     return 'pnpm dlx';
   }
   if (execPath.includes('yarn') || ua.includes('yarn')) {

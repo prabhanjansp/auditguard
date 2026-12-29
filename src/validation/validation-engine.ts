@@ -26,8 +26,7 @@ export function discoverValidationCommands(
       ? 'yarn'
       : packageManager;
 
-  const makeRunArgs = (scriptName: string): string[] =>
-    pmBin === 'npm' ? ['run', scriptName] : ['run', scriptName];
+  const makeRunArgs = (scriptName: string): string[] => ['run', scriptName];
 
   const orderedScripts: Array<[string, string]> = [
     ['typecheck', 'TypeScript typecheck'],

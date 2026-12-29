@@ -57,3 +57,115 @@ export function sanitizeExternalText(input: unknown, maxLength = 2000): string {
   if (cleaned.length <= maxLength) return cleaned;
   return `${cleaned.slice(0, maxLength)}…`;
 }
+
+export function trimTrailingSlashes(input: string): string {
+  let end = input.length;
+  while (end > 0 && input[end - 1] === '/') {
+    end--;
+  }
+  return end === input.length ? input : input.slice(0, end);
+}
+
+/**
+ * Strips trailing `/`, `/*`, or `/**` suffixes in O(n) without backtracking regexes.
+ */
+export function stripTrailingGlobSuffix(input: string): string {
+  let out = trimTrailingSlashes(input);
+  if (out.endsWith('*')) {
+    let idx = out.length;
+    while (idx > 0 && out[idx - 1] === '*') {
+      idx--;
+    }
+    if (idx > 0 && out[idx - 1] === '/') {
+      out = trimTrailingSlashes(out.slice(0, idx));
+    }
+  }
+  return out;
+}
+
+function consumeQuotedString(src: string, startIdx: number, out: string[]): number {
+  out.push(src[startIdx]!);
+  let idx = startIdx + 1;
+  const len = src.length;
+  while (idx < len) {
+    const ch = src[idx]!;
+    out.push(ch);
+    idx++;
+    if (ch === '\\' && idx < len) {
+      out.push(src[idx]!);
+      idx++;
+    } else if (ch === '"') {
+      break;
+    }
+  }
+  return idx;
+}
+
+function isAsciiWhitespace(ch: string): boolean {
+  return ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '\f' || ch === '\v';
+}
+
+/**
+ * Strips // and /* comments plus trailing commas before `}` or `]` from JSONC
+ * text in linear O(n) time while keeping quoted string contents (e.g. URLs) intact.
+ */
+export function stripJsonCommentsAndTrailingCommas(input: string): string {
+  const withoutComments: string[] = [];
+  let i = 0;
+  const len = input.length;
+
+  while (i < len) {
+    const ch = input[i]!;
+    const next = i + 1 < len ? input[i + 1] : '';
+
+    if (ch === '"') {
+      i = consumeQuotedString(input, i, withoutComments);
+      continue;
+    }
+    if (ch === '/' && next === '/') {
+      i += 2;
+      while (i < len && input[i] !== '\n' && input[i] !== '\r') {
+        i++;
+      }
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i + 1 < len && !(input[i] === '*' && input[i + 1] === '/')) {
+        i++;
+      }
+      i = i + 1 < len ? i + 2 : len;
+      continue;
+    }
+
+    withoutComments.push(ch);
+    i++;
+  }
+
+  const cleaned = withoutComments.join('');
+  const result: string[] = [];
+  let j = 0;
+  const cLen = cleaned.length;
+
+  while (j < cLen) {
+    const ch = cleaned[j]!;
+    if (ch === '"') {
+      j = consumeQuotedString(cleaned, j, result);
+      continue;
+    }
+    if (ch === ',') {
+      let look = j + 1;
+      while (look < cLen && isAsciiWhitespace(cleaned[look]!)) {
+        look++;
+      }
+      if (look < cLen && (cleaned[look] === '}' || cleaned[look] === ']')) {
+        j++;
+        continue;
+      }
+    }
+    result.push(ch);
+    j++;
+  }
+
+  return result.join('');
+}

@@ -13,6 +13,9 @@ import {
   parseLockfileWithBunSupport,
   PathTraversalError,
   runAuditScan,
+  stripJsonCommentsAndTrailingCommas,
+  stripTrailingGlobSuffix,
+  trimTrailingSlashes,
 } from '../../dist/index.js';
 import {
   evaluateFailOnThreshold,
@@ -555,5 +558,82 @@ describe('Security, Performance & Auditing Hardening', () => {
     } finally {
       process.exitCode = prevExitCode;
     }
+  });
+
+  it('uses linear JSONC/glob helpers, validates rollback IDs safely & parses quoted yarn deps', async () => {
+    const dir = mkTemp();
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ name: 'remediation-check', version: '1.0.0' }),
+    );
+
+    // 1. Linear trailing-slash / glob suffix trimmers (ReDoS-immune on huge runs)
+    assert.equal(trimTrailingSlashes('packages///'), 'packages');
+    assert.equal(stripTrailingGlobSuffix('packages/**'), 'packages');
+    assert.equal(stripTrailingGlobSuffix('packages/*'), 'packages');
+    assert.equal(stripTrailingGlobSuffix('packages*'), 'packages*');
+    const longSlashInput = `${'/'.repeat(50_000)}x`;
+    assert.equal(trimTrailingSlashes(longSlashInput), longSlashInput);
+
+    // 2. JSONC comment & trailing comma stripper preserves URLs inside strings
+    const jsonc = `{
+      // line comment
+      "url": "https://registry.npmjs.org//pkg/*keep*/",
+      /* block
+         comment */
+      "list": [1, 2, ],
+    }`;
+    const parsedJsonc = JSON.parse(stripJsonCommentsAndTrailingCommas(jsonc)) as {
+      url: string;
+      list: number[];
+    };
+    assert.equal(parsedJsonc.url, 'https://registry.npmjs.org//pkg/*keep*/');
+    assert.deepEqual(parsedJsonc.list, [1, 2]);
+
+    // 3. Linear Yarn Classic dependency parser handles scoped & spaced ranges
+    const yarnDecoded = parseBunBinaryDecodedText(
+      `app@^1.0.0:\n  version "1.0.0"\n  dependencies:\n    "@babel/core" "^7.24.0"\n    semver ">=7.0.0 <8.0.0"\n`,
+    );
+    const appEntry = yarnDecoded.entries.get('app@1.0.0');
+    assert.equal(appEntry?.dependencies['@babel/core'], '^7.24.0');
+    assert.equal(appEntry?.dependencies.semver, '>=7.0.0 <8.0.0');
+
+    // 4. Safe POST /api/migrations/rollback rejects invalid IDs and handles valid ones
+    const { app, sessionToken } = await createDashboardServer({
+      projectRoot: dir,
+      inMemoryDb: true,
+      handlers: {
+        onRollbackMigration: async ({ migrationId }) => ({
+          restoredFiles: [`package.json (${migrationId})`],
+        }),
+      },
+    });
+
+    const badRollback = await app.inject({
+      method: 'POST',
+      url: '/api/migrations/rollback',
+      headers: {
+        host: '127.0.0.1:4848',
+        'x-depguard-token': sessionToken,
+      },
+      payload: { migrationId: '../etc/passwd' },
+    });
+    assert.equal(badRollback.statusCode, 400);
+
+    const goodRollback = await app.inject({
+      method: 'POST',
+      url: '/api/migrations/rollback',
+      headers: {
+        host: '127.0.0.1:4848',
+        'x-depguard-token': sessionToken,
+      },
+      payload: { migrationId: 'mig_2026_12_29_abc123' },
+    });
+    assert.equal(goodRollback.statusCode, 200);
+    assert.deepEqual(goodRollback.json(), {
+      restoredFiles: ['package.json (mig_2026_12_29_abc123)'],
+    });
+
+    await app.close();
   });
 });

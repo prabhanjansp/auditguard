@@ -15,6 +15,7 @@ import {
   validateWorkspaceName,
 } from '../security/command-guard.js';
 import { assertPathInsideRoot, safeReadJson } from '../security/path-guard.js';
+import { stripTrailingGlobSuffix } from '../security/sanitizer.js';
 import { NpmAdapter } from './npm-adapter.js';
 import { PnpmAdapter } from './pnpm-adapter.js';
 import { YarnBerryAdapter, YarnClassicAdapter } from './yarn-adapters.js';
@@ -33,7 +34,7 @@ function resolveBunWorkspaceCwd(projectRoot: string, workspaceName?: string): st
       ? raw.workspaces
       : raw.workspaces?.packages ?? [];
     for (const g of globs) {
-      const base = g.replace(/\/\*+$/, '').replace(/\/+$/, '');
+      const base = stripTrailingGlobSuffix(g);
       const candidateDir = path.join(projectRoot, base);
       if (!fs.existsSync(candidateDir)) continue;
       for (const entry of fs.readdirSync(candidateDir, { withFileTypes: true })) {

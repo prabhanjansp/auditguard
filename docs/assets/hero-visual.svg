@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" fill="none" role="img" aria-label="AuditGuard Dependency Graph and AST Reachability Shield Illustration">
+  <defs>
+    <radialGradient id="halo" cx="50%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#0ea5e9" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#070b12" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cardGrad" x1="0" y1="0" x2="640" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0b1322"/>
+      <stop offset="100%" stop-color="#070b12"/>
+    </linearGradient>
+    <linearGradient id="shieldStroke" x1="230" y1="88" x2="410" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="50%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+    <linearGradient id="shieldFill" x1="320" y1="90" x2="320" y2="310" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.06"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="440" rx="22" fill="url(#cardGrad)" stroke="#1e293b" stroke-width="1.5"/>
+  <rect width="640" height="440" rx="22" fill="url(#halo)"/>
+
+  <!-- Subtle architectural grid -->
+  <g stroke="#1e293b" stroke-opacity="0.45" stroke-width="1">
+    <path d="M0 72H640 M0 144H640 M0 216H640 M0 288H640 M0 360H640"/>
+    <path d="M80 0V440 M160 0V440 M240 0V440 M320 0V440 M400 0V440 M480 0V440 M560 0V440"/>
+  </g>
+
+  <!-- Orbit rings -->
+  <circle cx="320" cy="212" r="146" stroke="#38bdf8" stroke-opacity="0.18" stroke-dasharray="6 6"/>
+  <circle cx="320" cy="212" r="188" stroke="#10b981" stroke-opacity="0.12" stroke-dasharray="3 8"/>
+
+  <!-- Graph edges from nodes to protected center -->
+  <g stroke-width="2" stroke-linecap="round">
+    <path d="M126 124L252 178" stroke="#38bdf8" stroke-opacity="0.55"/>
+    <path d="M112 288L244 240" stroke="#fb7185" stroke-opacity="0.7" stroke-dasharray="5 4"/>
+    <path d="M518 118L392 174" stroke="#34d399" stroke-opacity="0.6"/>
+    <path d="M524 294L394 242" stroke="#fbbf24" stroke-opacity="0.6"/>
+    <path d="M196 364L290 282" stroke="#818cf8" stroke-opacity="0.55"/>
+    <path d="M452 362L356 282" stroke="#34d399" stroke-opacity="0.55"/>
+  </g>
+
+  <!-- Central Geometric Shield -->
+  <path d="M320 96L224 138V212C224 275 265 327 320 344C375 327 416 275 416 212V138L320 96Z" fill="url(#shieldFill)" stroke="url(#shieldStroke)" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M320 120L244 153V212C244 263 277 305 320 319C363 305 396 263 396 212V153L320 120Z" stroke="#34d399" stroke-opacity="0.28" stroke-width="1.2"/>
+
+  <!-- Check / AST Core inside Shield -->
+  <circle cx="290" cy="214" r="7" fill="#38bdf8"/>
+  <circle cx="352" cy="186" r="7" fill="#fbbf24"/>
+  <path d="M290 214L314 238L352 186" stroke="#34d399" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Satellite Nodes -->
+  <!-- Left Top: npm/pnpm/yarn/bun -->
+  <g>
+    <rect x="44" y="92" width="128" height="46" rx="10" fill="#0f172a" stroke="#0284c7" stroke-width="1.3"/>
+    <circle cx="62" cy="115" r="5" fill="#38bdf8"/>
+    <text x="76" y="112" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="11" font-weight="700">package.json</text>
+    <text x="76" y="128" fill="#7dd3fc" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10">Lockfile Verified</text>
+  </g>
+
+  <!-- Left Bottom: Blocked CVE Node -->
+  <g>
+    <rect x="36" y="264" width="144" height="48" rx="10" fill="#1b1016" stroke="#fb7185" stroke-width="1.3"/>
+    <circle cx="54" cy="288" r="5" fill="#fb7185"/>
+    <text x="68" y="285" fill="#ffe4e6" font-family="ui-monospace, monospace" font-size="11" font-weight="700">CVE + OSV + GHSA</text>
+    <text x="68" y="301" fill="#fda4af" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10">AST Reachable Trace</text>
+  </g>
+
+  <!-- Right Top: Safe Upgrade -->
+  <g>
+    <rect x="448" y="88" width="160" height="48" rx="10" fill="#0c1b18" stroke="#10b981" stroke-width="1.3"/>
+    <circle cx="466" cy="112" r="5" fill="#34d399"/>
+    <text x="480" y="109" fill="#ecfdf5" font-family="ui-monospace, monospace" font-size="11" font-weight="700">Health: 92 / 100</text>
+    <text x="480" y="125" fill="#6ee7b7" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10">SLSA + Provenance</text>
+  </g>
+
+  <!-- Right Bottom: AST Diff -->
+  <g>
+    <rect x="454" y="268" width="150" height="48" rx="10" fill="#1a160c" stroke="#f59e0b" stroke-width="1.3"/>
+    <circle cx="472" cy="292" r="5" fill="#fbbf24"/>
+    <text x="486" y="289" fill="#fef3c7" font-family="ui-monospace, monospace" font-size="11" font-weight="700">AST Codemod</text>
+    <text x="486" y="305" fill="#fcd34d" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10">Dry-run + Rollback</text>
+  </g>
+
+  <!-- Bottom Chips -->
+  <rect x="132" y="362" width="146" height="36" rx="18" fill="#0f172a" stroke="#4f46e5" stroke-width="1.2"/>
+  <text x="205" y="384" text-anchor="middle" fill="#c7d2fe" font-family="ui-monospace, monospace" font-size="11" font-weight="700">SARIF 2.1.0 CI Gate</text>
+
+  <rect x="366" y="362" width="146" height="36" rx="18" fill="#0f172a" stroke="#10b981" stroke-width="1.2"/>
+  <text x="439" y="384" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="11" font-weight="700">Monorepo Workspaces</text>
+
+  <!-- Top Center Version Badge -->
+  <rect x="234" y="24" width="172" height="30" rx="15" fill="#0f172a" stroke="#334155"/>
+  <circle cx="254" cy="39" r="4" fill="#34d399"/>
+  <text x="328" y="43" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">auditguard v0.1.7</text>
+</svg>

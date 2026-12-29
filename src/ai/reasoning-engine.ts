@@ -137,9 +137,18 @@ export function listSupportedAIProviders(
 
 function extractJsonObject(raw: string): unknown {
   const trimmed = raw.trim();
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenced ? fenced[1]!.trim() : trimmed;
-  return JSON.parse(candidate);
+  const openFence = trimmed.indexOf('```');
+  if (openFence !== -1) {
+    let contentStart = openFence + 3;
+    if (trimmed.slice(contentStart, contentStart + 4).toLowerCase() === 'json') {
+      contentStart += 4;
+    }
+    const closeFence = trimmed.indexOf('```', contentStart);
+    if (closeFence !== -1) {
+      return JSON.parse(trimmed.slice(contentStart, closeFence).trim());
+    }
+  }
+  return JSON.parse(trimmed);
 }
 
 /**

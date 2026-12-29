@@ -146,7 +146,7 @@ export async function analyzeProjectSourceUsage(
     }
   };
 
-  for (const filePath of sourceFiles.sort()) {
+  for (const filePath of sourceFiles.sort((a, b) => a.localeCompare(b))) {
     const relPath = toPosix(path.relative(discovery.projectRoot, filePath));
     let content = '';
     try {

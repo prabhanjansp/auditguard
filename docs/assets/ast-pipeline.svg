@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 260" fill="none" role="img" aria-label="TypeScript AST Reachability to Safe Rollback Flow">
+  <defs>
+    <linearGradient id="astBg" x1="0" y1="0" x2="1120" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#09111e"/>
+      <stop offset="100%" stop-color="#0c1526"/>
+    </linearGradient>
+    <marker id="arrRight" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1L10 5L0 9Z" fill="#34d399"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="260" rx="16" fill="url(#astBg)" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Card 1 -->
+  <rect x="24" y="28" width="235" height="204" rx="12" fill="#0f172a" stroke="#334155"/>
+  <text x="42" y="56" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="11" font-weight="700">STEP 1 · SOURCE AST</text>
+  <text x="42" y="79" fill="#f8fafc" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700">src/components/Board.tsx</text>
+  <rect x="40" y="96" width="203" height="118" rx="8" fill="#060b14" stroke="#1e293b"/>
+  <text x="50" y="118" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="10.5">1| import {</text>
+  <text x="50" y="136" fill="#fb7185" font-family="ui-monospace, monospace" font-size="10.5">2|   DragDropContext, Droppable</text>
+  <text x="50" y="154" fill="#fb7185" font-family="ui-monospace, monospace" font-size="10.5">3| } from 'react-beautiful-dnd';</text>
+  <text x="50" y="176" fill="#34d399" font-family="ui-monospace, monospace" font-size="10.5">Reachable: YES (JSX line 14)</text>
+  <text x="50" y="196" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="10.5">File size &lt; 1 MB guard: OK</text>
+
+  <path d="M259 130H292" stroke="#34d399" stroke-width="2" marker-end="url(#arrRight)"/>
+
+  <!-- Card 2 -->
+  <rect x="298" y="28" width="250" height="204" rx="12" fill="#0f172a" stroke="#334155"/>
+  <text x="316" y="56" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="11" font-weight="700">STEP 2 · DRY-RUN CODEMOD</text>
+  <text x="316" y="79" fill="#f8fafc" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700">AST Unified Patch Preview</text>
+  <rect x="314" y="96" width="218" height="118" rx="8" fill="#060b14" stroke="#1e293b"/>
+  <text x="324" y="118" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="10.5">--- a/src/components/Board.tsx</text>
+  <text x="324" y="136" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="10.5">+++ b/src/components/Board.tsx</text>
+  <text x="324" y="158" fill="#fb7185" font-family="ui-monospace, monospace" font-size="10.5">- from 'react-beautiful-dnd';</text>
+  <text x="324" y="178" fill="#34d399" font-family="ui-monospace, monospace" font-size="10.5">+ from '@hello-pangea/dnd';</text>
+  <text x="324" y="198" fill="#fcd34d" font-family="ui-monospace, monospace" font-size="10.5">Backup saved before write</text>
+
+  <path d="M548 130H581" stroke="#34d399" stroke-width="2" marker-end="url(#arrRight)"/>
+
+  <!-- Card 3 -->
+  <rect x="587" y="28" width="246" height="204" rx="12" fill="#0f172a" stroke="#334155"/>
+  <text x="605" y="56" fill="#34d399" font-family="ui-monospace, monospace" font-size="11" font-weight="700">STEP 3 · INSTALL &amp; VERIFY</text>
+  <text x="605" y="79" fill="#f8fafc" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700">Multi-Workspace + Tests</text>
+  <rect x="603" y="96" width="214" height="118" rx="8" fill="#060b14" stroke="#1e293b"/>
+  <text x="613" y="118" fill="#34d399" font-family="ui-monospace, monospace" font-size="10.5">✔ @acme/web &amp; @acme/api</text>
+  <text x="613" y="138" fill="#34d399" font-family="ui-monospace, monospace" font-size="10.5">✔ --ignore-scripts install</text>
+  <text x="613" y="158" fill="#34d399" font-family="ui-monospace, monospace" font-size="10.5">✔ frozen-lockfile verified</text>
+  <text x="613" y="178" fill="#34d399" font-family="ui-monospace, monospace" font-size="10.5">✔ tsc &amp; npm test vs baseline</text>
+  <text x="613" y="198" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="10.5">0 regressions detected</text>
+
+  <path d="M833 130H866" stroke="#34d399" stroke-width="2" marker-end="url(#arrRight)"/>
+
+  <!-- Card 4 -->
+  <rect x="872" y="28" width="224" height="204" rx="12" fill="#0f172a" stroke="#10b981"/>
+  <text x="890" y="56" fill="#34d399" font-family="ui-monospace, monospace" font-size="11" font-weight="700">STEP 4 · AUDIT TRAIL</text>
+  <text x="890" y="79" fill="#f8fafc" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700">Report or Rollback</text>
+  <rect x="888" y="96" width="192" height="118" rx="8" fill="#060b14" stroke="#1e293b"/>
+  <text x="898" y="118" fill="#34d399" font-family="ui-monospace, monospace" font-size="10.5">✓ Migration Successful</text>
+  <text x="898" y="138" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="10.5">✓ Final HTML + SARIF</text>
+  <text x="898" y="160" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="10.5">If anything regresses:</text>
+  <text x="898" y="180" fill="#fcd34d" font-family="ui-monospace, monospace" font-size="10.5">$ auditguard rollback</text>
+  <text x="898" y="198" fill="#fcd34d" font-family="ui-monospace, monospace" font-size="10.5">    --sync</text>
+</svg>

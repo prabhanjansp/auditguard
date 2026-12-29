@@ -5,6 +5,7 @@ import type { LockfileEntry, ParsedLockfile } from '../types/dependency.js';
 import type { PackageManagerDetectionResult } from '../pm/types.js';
 import { runAllowlistedCommand } from '../security/command-guard.js';
 import { safeReadText } from '../security/path-guard.js';
+import { stripJsonCommentsAndTrailingCommas } from '../security/sanitizer.js';
 
 function createEmptyParsedLockfile(
   format: ParsedLockfile['format'],
@@ -323,10 +324,9 @@ function parseYarnClassicLockfile(rawText: string): ParsedLockfile {
         subSection = 'optionalDependencies';
       }
     } else if (indent >= 4 && subSection) {
-      const match = trimmed.match(/^"?([^"\s]+)"?\s+"?([^"]+)"?$/);
-      if (match) {
-        const depName = match[1]!;
-        const depRange = match[2]!;
+      const depPair = parseYarnDependencyLine(trimmed);
+      if (depPair) {
+        const [depName, depRange] = depPair;
         if (subSection === 'dependencies') currentDeps[depName] = depRange;
         else currentOptionalDeps[depName] = depRange;
       }
@@ -335,6 +335,36 @@ function parseYarnClassicLockfile(rawText: string): ParsedLockfile {
 
   flushBlock();
   return parsed;
+}
+
+function isWhitespaceChar(ch: string): boolean {
+  return ch === ' ' || ch === '\t';
+}
+
+function parseYarnDependencyLine(trimmed: string): [string, string] | null {
+  if (!trimmed) return null;
+  let idx = 0;
+  let depName = '';
+
+  if (trimmed[0] === '"') {
+    const closeQuote = trimmed.indexOf('"', 1);
+    if (closeQuote <= 1) return null;
+    depName = trimmed.slice(1, closeQuote);
+    idx = closeQuote + 1;
+  } else {
+    while (idx < trimmed.length && !isWhitespaceChar(trimmed[idx]!)) idx++;
+    depName = trimmed.slice(0, idx);
+    if (!depName) return null;
+  }
+
+  while (idx < trimmed.length && isWhitespaceChar(trimmed[idx]!)) idx++;
+  if (idx >= trimmed.length) return null;
+
+  let depRange = trimmed.slice(idx);
+  if (depRange.startsWith('"') && depRange.endsWith('"') && depRange.length >= 2) {
+    depRange = depRange.slice(1, -1);
+  }
+  return depRange ? [depName, depRange] : null;
 }
 
 function parseYarnBerryLockfile(rawText: string): ParsedLockfile {
@@ -383,13 +413,6 @@ function parseYarnBerryLockfile(rawText: string): ParsedLockfile {
     }
   }
   return parsed;
-}
-
-function stripJsonCommentsAndTrailingCommas(input: string): string {
-  return input
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^\s*\/\/.*$/gm, '')
-    .replace(/,\s*([}\]])/g, '$1');
 }
 
 function parseBunTextLockfile(rawText: string): ParsedLockfile {

@@ -2,6 +2,7 @@
 
 [![npm version](https://img.shields.io/npm/v/auditguard?color=0ea5e9&label=npm)](https://www.npmjs.com/package/auditguard)
 [![Node.js >= 22](https://img.shields.io/badge/node-%3E%3D22.0.0-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=prabhanjansp_auditguard&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=prabhanjansp_auditguard)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
 **Intelligent Dependency Audit, Package Ecosystem Health & Automated AST Migration CLI for JavaScript and TypeScript.**

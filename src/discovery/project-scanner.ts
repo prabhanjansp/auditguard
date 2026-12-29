@@ -11,6 +11,10 @@ import type {
   WorkspacePackageInfo,
 } from '../types/dependency.js';
 import { safeReadJson, safeReadText } from '../security/path-guard.js';
+import {
+  stripJsonCommentsAndTrailingCommas,
+  trimTrailingSlashes,
+} from '../security/sanitizer.js';
 
 function extractWorkspaceGlobs(
   projectRoot: string,
@@ -73,10 +77,10 @@ async function discoverWorkspaces(
 
   const positivePatterns = globs
     .filter((g) => !g.startsWith('!'))
-    .map((g) => `${g.replace(/\/+$/, '')}/package.json`);
+    .map((g) => `${trimTrailingSlashes(g)}/package.json`);
   const negativePatterns = globs
     .filter((g) => g.startsWith('!'))
-    .map((g) => `!${g.slice(1).replace(/\/+$/, '')}/package.json`);
+    .map((g) => `!${trimTrailingSlashes(g.slice(1))}/package.json`);
 
   if (positivePatterns.length === 0) {
     return { workspaces, warnings };
@@ -90,7 +94,7 @@ async function discoverWorkspaces(
   });
 
   const seenPaths = new Set([path.resolve(projectRoot)]);
-  for (const pkgFile of found.sort()) {
+  for (const pkgFile of found.sort((a, b) => a.localeCompare(b))) {
     const wsDir = path.dirname(pkgFile);
     if (seenPaths.has(path.resolve(wsDir))) continue;
     seenPaths.add(path.resolve(wsDir));
@@ -140,10 +144,7 @@ function parseTsConfigProfile(
   try {
     const raw = safeReadText(projectRoot, rootTs);
     // Strip JS-style comments safely for tsconfig parsing
-    const stripped = raw
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/^\s*\/\/.*$/gm, '')
-      .replace(/,\s*([}\]])/g, '$1');
+    const stripped = stripJsonCommentsAndTrailingCommas(raw);
     const parsed = JSON.parse(stripped) as {
       compilerOptions?: { target?: string; moduleResolution?: string };
     };
@@ -214,14 +215,14 @@ export async function scanProject(
     yarnrcPath: ifExists('.yarnrc.yml'),
     pnpmWorkspacePath: ifExists('pnpm-workspace.yaml'),
     bunfigPath: ifExists('bunfig.toml'),
-    tsconfigPaths: tsconfigPaths.sort(),
-    viteConfigPaths: viteConfigPaths.sort(),
-    webpackConfigPaths: webpackConfigPaths.sort(),
-    nextConfigPaths: nextConfigPaths.sort(),
+    tsconfigPaths: tsconfigPaths.sort((a, b) => a.localeCompare(b)),
+    viteConfigPaths: viteConfigPaths.sort((a, b) => a.localeCompare(b)),
+    webpackConfigPaths: webpackConfigPaths.sort((a, b) => a.localeCompare(b)),
+    nextConfigPaths: nextConfigPaths.sort((a, b) => a.localeCompare(b)),
     angularJsonPath: ifExists('angular.json'),
-    eslintConfigPaths: eslintConfigPaths.sort(),
-    babelConfigPaths: babelConfigPaths.sort(),
-    testConfigPaths: testConfigPaths.sort(),
+    eslintConfigPaths: eslintConfigPaths.sort((a, b) => a.localeCompare(b)),
+    babelConfigPaths: babelConfigPaths.sort((a, b) => a.localeCompare(b)),
+    testConfigPaths: testConfigPaths.sort((a, b) => a.localeCompare(b)),
   };
 
   const tsProfile = parseTsConfigProfile(resolvedRoot, configFiles.tsconfigPaths);
